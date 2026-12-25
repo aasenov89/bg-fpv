@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>България FPV</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@600;700&family=Sofia+Sans:wght@400;600;800&display=swap">
+<style>
+:root{--sky:#9cc4ec;--ink:#14213a;--roof:#c4513a;--paper:#fff8ee;--pine:#1f4a3d;--sun:#ffd34d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1422;color:var(--ink);font:17px/1.45 "Sofia Sans","Segoe UI",system-ui,sans-serif}
+#main,#main gmp-map-3d{position:absolute;inset:0;width:100%;height:100%}
+#main canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#main.gold gmp-map-3d{filter:sepia(.08) saturate(1.1) contrast(1.04) brightness(1.02)}#main.gold~#belly gmp-map-3d{filter:sepia(.22) saturate(1.15) brightness(.95)}
+#main.gold #tint{mix-blend-mode:multiply}#main canvas#glow{mix-blend-mode:screen}
+#main.grey gmp-map-3d,#main.grey~#belly gmp-map-3d{filter:saturate(.5) contrast(.88) brightness(.98)}#main.grey #tint{mix-blend-mode:saturation}
+#osd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#belly{position:absolute;border:2px solid #fff;border-radius:6px;overflow:hidden;background:#0c1422}
+#belly gmp-map-3d{width:100%;height:100%}
+#belly[hidden],[hidden]{display:none!important}
+#noise{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.screen{position:absolute;inset:0;overflow:auto;z-index:20}
+#menu{background:var(--sky)}
+#menu.over{background:rgba(12,20,34,.55)}
+#menu.over #art{display:none}
+#art{position:fixed;inset:auto 0 0 0;width:100%;height:62vh}
+.sheet{position:relative;width:min(960px,calc(100% - 32px));margin:5vh auto;display:grid;grid-template-columns:1.05fr 1fr;background:var(--paper);border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(12,20,34,.35)}
+.sheet>div{padding:28px 30px}
+.side{background:var(--ink);color:#fff}
+h1{font-size:50px;line-height:1;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;margin:22px 0 8px;font-weight:800}
+.side h2:first-child{margin-top:0}
+p{margin:0 0 12px}
+a{color:#a23a25}
+button,input,select{font:inherit}
+input[type=password]{width:100%;padding:11px 12px;border:2px solid var(--ink);border-radius:6px;background:#fff}
+#cities{width:100%;padding:11px 12px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font-weight:600}
+label.row{display:flex;gap:9px;align-items:center;margin:9px 0;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--sun)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--roof)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:2px solid var(--ink);background:none;color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.side .seg button{border-color:#7f90b3;color:#fff}
+.side .seg button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+.go{display:flex;gap:10px;margin-top:22px}
+.go button{flex:1;border:0;border-radius:6px;padding:14px;font-weight:800;font-size:19px;cursor:pointer;background:var(--roof);color:#fff}
+.go+.go{margin-top:10px}
+.go button+button{background:var(--pine)}
+.go button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.err{background:#ffe0d6;border-left:0;border-radius:6px;padding:12px 14px;margin:0 0 14px}
+.hint{font-size:15px;color:#5a5f6e}
+.side .hint{color:#b9c4dc}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:16px}
+dt{font-weight:800;color:var(--sun);white-space:nowrap}dd{margin:0}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin:8px 0;font-size:16px}
+.sl input{grid-column:1/-1}
+code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflow-wrap:anywhere}
+#load{display:grid;place-content:center;text-align:center;color:#fff;background:rgba(12,20,34,.72);font-size:22px;font-weight:600}
+#hedit{user-select:none;-webkit-user-select:none;z-index:25;overflow:hidden;touch-action:none;cursor:grab;background:rgba(12,20,34,.18)}
+#hpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:58vh;overflow:auto;background:var(--ink);color:#fff;border-radius:10px;padding:18px 20px;cursor:default;touch-action:auto}
+#hpanel h2{margin:0 0 4px;font-size:22px}#hpanel button{border:2px solid #7f90b3;background:none;color:#fff;border-radius:6px;padding:8px 12px;min-height:42px;cursor:pointer}
+#hpanel button[aria-pressed=true],#hpanel button.pri{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:800}
+#hpanel header{display:flex;justify-content:space-between;align-items:center;gap:10px}#hpanel.min>:not(header){display:none!important}#hpanel.min{width:auto;top:auto;bottom:12px;transform:translateX(-50%);padding:8px 14px}#hedit.drag #hpanel{opacity:.15;pointer-events:none}
+#chrow{display:grid;grid-template-columns:84px 1fr;gap:4px 14px;align-items:center;margin:6px 0 12px}#chrow canvas{grid-row:1/4;width:84px;height:84px;background:#5f86a8;border-radius:6px}#chrow .sl{margin:0}
+#chcol button{width:42px;padding:0}#hpanel #chcol button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+#hlist{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin:6px 0}#hlist label{margin:5px 0}
+#hpanel .hint{color:#b9c4dc}#hpanel a{color:var(--sun)}
+#rc{background:var(--ink);color:#fff;z-index:30}
+#rc main{width:min(1040px,calc(100% - 32px));margin:28px auto;display:grid;grid-template-columns:1fr 1fr;gap:8px 44px}
+#rc section,#rates td,#rates th{min-width:0}#rates{table-layout:fixed}#rc header{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+#rc h1{font-size:36px;margin:0}
+#rc button{border:2px solid #7f90b3;background:none;color:#fff;border-radius:6px;padding:8px 14px;min-height:42px;cursor:pointer}
+#rc button.pri,#rc button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:800}
+#rc button:disabled{opacity:.4;cursor:default}
+#rc canvas{width:100%;display:block}
+#step{background:var(--paper);color:var(--ink);border-radius:8px;padding:16px 18px;margin:12px 0}
+#step b{font-size:21px;display:block;margin-bottom:4px}#step p{margin:0 0 12px}
+#step button{border-color:var(--ink);color:var(--ink)}
+.sw{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin:8px 0}
+.sw i{font-style:normal;color:#b9c4dc;font-size:15px;display:block}.sw i.on{color:var(--sun);font-weight:800}
+#rates{width:100%;border-collapse:collapse}#rates th{font-size:15px;text-align:left;font-weight:600;color:#b9c4dc;padding:4px 6px 4px 0}
+#rates td{padding:4px 6px 4px 0}#rates input{width:100%;padding:8px;border-radius:6px;border:0;background:#fff;color:var(--ink);font-size:16px}
+#rates td:last-child{font-weight:800}
+.stick{position:absolute;bottom:64px;width:150px;height:150px;border:2px solid rgba(255,255,255,.6);border-radius:50%;touch-action:none;z-index:10;background:rgba(12,20,34,.2)}
+.stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none}
+#sl{left:18px}#sr{right:18px}
+#tbtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:10}
+#tbtn button{border:0;border-radius:6px;padding:12px 16px;background:var(--paper);font-weight:800}
+@media(max-width:760px){.sheet{grid-template-columns:1fr;margin:16px auto}.sheet>div{padding:22px 20px}h1{font-size:40px}.stick{width:126px;height:126px}#rc main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="main"><canvas id="tint" width="160" height="90" hidden></canvas><canvas id="glow" width="160" height="90" hidden></canvas></div>
+<canvas id="osd"></canvas>
+<div id="belly" hidden></div>
+<canvas id="noise" width="160" height="90" hidden></canvas>
+<div class="stick" id="sl" hidden><i></i></div>
+<div class="stick" id="sr" hidden><i></i></div>
+<div id="tbtn" hidden><button data-k="KeyR">Рестарт</button><button data-k="Escape">Меню</button></div>
+<div id="load" class="screen" hidden></div>
+
+<div id="menu" class="screen">
+  <svg id="art" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="sheet">
+    <div>
+      <h1 id="ttl">Пловдив FPV</h1>
+      <div id="err" class="err" hidden></div>
+      <div id="keybox">
+        <p>Летиш над фотореалистичния 3D модел на Google Maps. Нужен ти е твой ключ за Maps JavaScript API.</p>
+        <label for="key"><b>Google Maps ключ</b></label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false">
+        <label class="row"><input type="checkbox" id="remember" checked> Запомни го в този браузър</label>
+        <p class="hint">Най-бързо: <a href="https://developers.google.com/maps/documentation/javascript/demo-key" target="_blank" rel="noopener">безплатен Maps Demo Key</a>. Иска личен Google профил, без банкова карта.</p>
+      </div>
+      <h2>Град</h2>
+      <select id="cities" aria-label="Град"></select>
+      <h2>Старт от</h2>
+      <div class="seg" id="spawns"></div>
+      <h2>Режим</h2>
+      <div class="seg" id="modes"></div>
+      <div class="seg" id="subs" style="margin-top:6px" hidden></div>
+      <p class="hint" id="modehint" style="margin-top:8px"></p>
+      <div class="go" id="gor" hidden><button id="cont">Продължи</button></div>
+      <div class="go"><button id="free">Свободен полет</button><button id="race">Обиколка на тепетата</button></div>
+    </div>
+    <div class="side">
+      <h2>Клавиатура</h2>
+      <dl>
+        <dt>W / S</dt><dd>газ (нагоре / надолу)</dd>
+        <dt>A / D</dt><dd>завъртане наляво / надясно</dd>
+        <dt>↑ ↓ ← →</dt><dd>наклон напред, назад, настрани</dd>
+        <dt>R</dt><dd>връщане преди удара</dd>
+        <dt>H</dt><dd>обратно на старта</dd>
+        <dt>1 2 3 4</dt><dd>смяна на режима</dd>
+        <dt>Q / E / B</dt><dd>режим DJI: камера надолу / нагоре, връщане</dd>
+        <dt>L / C / M</dt><dd>имена на места / мерник / звук</dd>
+        <dt>Esc</dt><dd>меню</dd>
+      </dl>
+      <h2>Джойстик или радиоуправление</h2>
+      <p class="hint" id="padname">Свържи го по USB и мръдни стик. DJI избери от „Настрой радиото“.</p>
+      <div class="seg"><button id="rcopen">Настрой радиото</button></div>
+      <h2>Камера</h2>
+      <div class="sl"><span>Ъгъл нагоре</span><b id="vUp"></b><input type="range" id="sUp" min="0" max="50"></div>
+      <div class="sl"><span>Зрително поле</span><b id="vFov"></b><input type="range" id="sFov" min="45" max="80"></div>
+      <label class="row"><input type="checkbox" id="cBelly"> Камера надолу и радар за терена</label>
+      <p class="hint">Изключи я, ако картината насича. Без нея няма засичане на земята под дрона.</p>
+      <div class="seg"><button id="hopen">Нагласи екрана (HUD)</button></div>
+      <h2>Светлина</h2>
+      <div class="seg" id="lights"></div>
+      <p class="hint" style="margin-top:8px">Цветен ефект върху снимките на Google: сенките остават както са снимани. Ако картината насича, избери „Ден“.</p>
+      <h2>Звук</h2>
+      <label class="row"><input type="checkbox" id="cSound"> Включен (клавиш M)</label>
+      <div class="sl"><span>Сила на звука</span><b id="vVol"></b><input type="range" id="sVol" min="0" max="100" step="5" aria-label="Сила на звука"></div>
+    </div>
+  </div>
+</div>
+
+<div id="hedit" class="screen" hidden><div id="hpanel">
+  <header><h2>Екран (HUD)</h2><button id="hmin">Скрий панела</button></header>
+  <p class="hint">Влачи елементите, където ги искаш. Избрания можеш да местиш и със стрелките.</p>
+  <div class="sl"><span>Размер</span><b id="vHs"></b><input type="range" id="sHs" min="60" max="180" step="5" aria-label="Размер на HUD"></div>
+  <div class="sl"><span>Размер на камерата надолу</span><b id="vBs"></b><input type="range" id="sBs" min="60" max="180" step="5" aria-label="Размер на камерата надолу"></div>
+  <div id="hlist"></div>
+  <b>Мерник</b>
+  <div id="chrow"><canvas id="chv" width="168" height="168"></canvas>
+    <div class="seg" id="chst"></div>
+    <div class="seg" id="chcol"></div>
+    <div class="sl"><span>Размер на мерника</span><b id="vCh"></b><input type="range" id="sCh" min="50" max="250" step="10" aria-label="Размер на мерника"></div>
+  </div>
+  <b>Шрифт</b>
+  <div class="seg" id="hfont" style="margin:6px 0"></div>
+  <p class="hint" id="hfmsg"></p>
+  <input type="file" id="hfile" accept="image/png,.png" hidden>
+  <div style="display:flex;gap:8px;margin-top:12px"><button id="hdone" class="pri" style="flex:1">Готово</button><button id="hreset">Начална подредба</button></div>
+</div></div>
+
+<div id="rc" class="screen" hidden><main>
+  <header><h1>Радиоуправление</h1><button id="rcclose" class="pri">Готово</button></header>
+  <section>
+    <p id="rcname" class="hint" style="color:#b9c4dc"></p>
+    <div class="seg" id="padlist" style="margin-bottom:8px"></div>
+    <canvas id="rcview" height="210"></canvas>
+    <div id="step"><b id="stT"></b><p id="stP"></p><button id="stB"></button><button id="rcforget" hidden style="margin-left:6px">Изчисти настройките му</button><div id="djib" hidden><p style="margin:12px 0 6px"><b style="font-size:17px">Не се появява?</b> Свържи го направо:</p><div class="seg"></div></div></div>
+    <label class="row" id="springrow" hidden><input type="checkbox" id="cSpring"> Газта се връща сама в средата (центърът е висене)</label>
+    <h2>Ключове</h2>
+    <div id="switches"></div>
+  </section>
+  <section>
+    <h2 style="margin-top:0">Rates за Acro</h2>
+    <div class="seg" id="rtype"></div>
+    <table id="rates"></table>
+    <canvas id="rcurve" height="170"></canvas>
+    <h2>Газ и мощност</h2>
+    <div class="sl"><span>Throttle mid</span><b id="vMid"></b><input type="range" id="sMid" min="0" max="1" step="0.05"></div>
+    <div class="sl"><span>Throttle expo</span><b id="vTex"></b><input type="range" id="sTex" min="0" max="1" step="0.05"></div>
+    <div class="sl"><span>Газ при висене (hover)</span><b id="vHov"></b><input type="range" id="sHov" min="10" max="45" step="1" aria-label="Газ при висене"></div>
+    <div class="sl"><span>Тяга спрямо теглото</span><b id="vTwr"></b><input type="range" id="sTwr" min="2.5" max="16" step="0.5" aria-label="Тяга спрямо теглото"></div>
+    <div class="sl"><span>Гравитация</span><b id="vGr"></b><input type="range" id="sGr" min="0.8" max="2.2" step="0.05" aria-label="Гравитация"></div>
+    <p class="hint" style="color:#b9c4dc">По-високо = по-тежко падане и по-рязка тяга. Газта при висене не се променя. 1.00 е точната земна стойност.</p>
+    <label class="row"><input type="checkbox" id="cWash"> Propwash при спускане</label>
+    <label class="row"><input type="checkbox" id="cGim"> Обърни посоката на колелцето за камерата (DJI)</label>
+    <label class="row"><input type="checkbox" id="cSticks"> Показвай стиковете на екрана</label>
+  </section>
+</main></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const RAD = Math.PI/180, G = 9.81;
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+/* ---------- Места: lat, lng, надморска височина (м) ---------- */
+const PLOVDIV = {n:"Пловдив",race:"Обиколка на тепетата",best:"best.",lat:42.1469,lng:24.7480,floor:120,places:[
+  ["Античен театър",42.14703,24.7512,190],["Небет тепе",42.1514,24.75216,206],["Пешеходен мост",42.1537,24.7450,168],
+  ["Капана",42.1494,24.7489,176],["Римски стадион",42.1477,24.7481,172],["Сахат тепе",42.1459,24.7466,212],
+  ["Альоша",42.14374,24.73788,280],["Младежки хълм",42.1370,24.7315,286],["Пеещи фонтани",42.14053,24.74566,163],
+  ["Площад Централен",42.1426,24.7503,182]],
+/* h = метри над 3D модела при старт */
+spawns: [
+  {n:"Античен театър",lat:42.1452,lng:24.7512,hdg:0,h:25,alt:195},
+  {n:"Небет тепе",lat:42.1505,lng:24.7505,hdg:50,h:40,alt:215},
+  {n:"Капана",lat:42.1482,lng:24.7482,hdg:25,h:25,alt:200},
+  {n:"Марица",lat:42.1537,lng:24.7425,hdg:90,h:18,alt:180},
+  {n:"Альоша",lat:42.1438,lng:24.7400,hdg:270,h:90,alt:278},
+  {n:"Младежки хълм",lat:42.1395,lng:24.7335,hdg:215,h:90,alt:270}],
+gates: [[42.1467,24.7512,207],[42.1512,24.7522,224],[42.1537,24.7450,182],[42.1494,24.7489,194],
+  [42.1477,24.7481,197],[42.1459,24.7466,224],[42.1439,24.7384,292],[42.1405,24.7457,176],[42.1426,24.7503,200],[42.1467,24.7512,207]]};
+const SOFIA = {n:"София",race:"Обиколка на София",best:"best.sofia.",lat:42.6925,lng:23.3270,floor:480,places:[
+  ["Св. Александър Невски",42.69584,23.33282,602],["Народен театър",42.69434,23.32657,572],["Ларго",42.69732,23.32533,580],
+  ["Баня Баши",42.69954,23.32252,566],["Софийски университет",42.69327,23.33498,578],["Орлов мост",42.69066,23.33737,546],
+  ["Стадион „Васил Левски“",42.68755,23.33525,560],["НДК",42.6848,23.3189,604],["Цар Освободител",42.69372,23.3324,560],
+  ["Черни връх",42.5637,23.2783,2290]],
+ spawns: [
+  {n:"Александър Невски",lat:42.6985,lng:23.3345,hdg:205,h:45,alt:610},
+  {n:"НДК",lat:42.6880,lng:23.3194,hdg:187,h:20,alt:575},
+  {n:"Ларго",lat:42.69747,lng:23.32356,hdg:97,h:20,alt:566},
+  {n:"Народен театър",lat:42.6951,lng:23.32574,hdg:141,h:18,alt:565},
+  {n:"бул. Витоша",lat:42.6955,lng:23.32076,hdg:188,h:30,alt:585},
+  {n:"Орлов мост",lat:42.69066,lng:23.33737,hdg:207,h:18,alt:556}],
+ gates: [[42.69584,23.33282,622],[42.69372,23.3324,571],[42.69066,23.33737,556],[42.68755,23.33525,560],[42.6848,23.3189,618],
+  [42.69227,23.3201,592],[42.69747,23.32356,566],[42.6992,23.3229,575],[42.6951,23.32574,578],[42.69584,23.33282,622]]};
+const BURGAS = {n:"Бургас",race:"Обиколка на Бургас",best:"best.burgas.",lat:42.4930,lng:27.4790,floor:-5,places:[
+  ["Св. св. Кирил и Методий",42.49619,27.47402,40],["Летен театър",42.4985,27.4825,33],["Мостът",42.49523,27.4866,10],
+  ["Морско казино",42.49472,27.48259,32],["Морска гара",42.48484,27.4826,17],["Жп гара",42.4909,27.4724,18],
+  ["Хотел „България“",42.4931,27.47335,72],["Остров Света Анастасия",42.4678,27.5531,15]],
+ spawns: [
+  {n:"Мостът",lat:42.4960,lng:27.4885,hdg:262,h:25,alt:25},
+  {n:"Морско казино",lat:42.4935,lng:27.4850,hdg:305,h:25,alt:27},
+  {n:"Катедралата",lat:42.4945,lng:27.4735,hdg:12,h:20,alt:28},
+  {n:"Хотел „България“",lat:42.4915,lng:27.4745,hdg:332,h:20,alt:43},
+  {n:"Морска гара",lat:42.4865,lng:27.4850,hdg:227,h:25,alt:25},
+  {n:"Жп гара",lat:42.4893,lng:27.4745,hdg:325,h:25,alt:30}],
+ raceFrom:3,
+ gates: [[42.4931,27.47335,88],[42.49619,27.47402,56],[42.4985,27.4825,50],[42.49523,27.4866,22],[42.4955,27.4836,24],
+  [42.49472,27.48259,48],[42.48958,27.48187,18],[42.48484,27.4826,34,205],[42.48789,27.4754,18],[42.4909,27.4724,36]]};
+const VARNA = {n:"Варна",race:"Обиколка на Варна",best:"best.varna.",lat:43.1990,lng:27.9070,floor:-5,places:[
+  ["Катедралата",43.20527,27.9099,69],["Операта",43.20353,27.91234,46],["Римски терми",43.20021,27.9183,20],
+  ["Фестивален комплекс",43.20409,27.92214,32],["Аспарухов мост",43.19037,27.88482,52],["Морски фар",43.18788,27.92166,12],
+  ["Морска гара",43.19325,27.92111,8],["Дворец на културата и спорта",43.21085,27.93166,59],["Жп гара",43.19836,27.91236,20]],
+ spawns: [
+  {n:"Катедралата",lat:43.2030,lng:27.9100,hdg:358,h:25,alt:50},
+  {n:"Морска градина",lat:43.2025,lng:27.9245,hdg:313,h:25,alt:27},
+  {n:"Аспарухов мост",lat:43.1877,lng:27.8890,hdg:311,h:15,alt:15},
+  {n:"Морски фар",lat:43.1865,lng:27.9235,hdg:316,h:20,alt:20},
+  {n:"Морска гара",lat:43.1925,lng:27.9150,hdg:80,h:20,alt:19},
+  {n:"Римски терми",lat:43.1985,lng:27.9175,hdg:19,h:25,alt:37}],
+ gates: [[43.20527,27.9099,88,30],[43.2038,27.9128,58],[43.20021,27.9183,36],[43.20409,27.92214,50,70],[43.20005,27.9226,26],
+  [43.18788,27.92166,18],[43.19101,27.90758,24],[43.1877,27.8890,16],[43.19037,27.88482,22],[43.1945,27.8795,22]]};
+/* Всички градове в България, които Google показва в 3D (декември 2026). Редът не се мени: cfg.city е номер в списъка. */
+const CITIES = [PLOVDIV,SOFIA,BURGAS,VARNA,
+ {n:"Стара Загора",art:0,race:"Обиколка на Стара Загора",best:"best.staraZagora.",lat:42.43,lng:25.6292,floor:134,places:[
+  ["Античен форум",42.42709,25.6248,228],["Исторически музей",42.42653,25.62778,231],["Музей на религиите",42.42502,25.62905,223],
+  ["Къща музей Гео Милев",42.42361,25.63411,210],["Самарско знаме",42.43392,25.65401,243],["Парк Бедечка",42.43897,25.63771,234],
+  ["Парк Аязмото",42.4405,25.61585,395],["Неолитни жилища",42.42441,25.61067,268]],
+ spawns:[
+  {n:"Античен форум",lat:42.42625,lng:25.62353,hdg:48,h:25,alt:260},
+  {n:"Исторически музей",lat:42.42533,lng:25.62727,hdg:17,h:25,alt:248},
+  {n:"Музей на религиите",lat:42.42376,lng:25.629,hdg:2,h:25,alt:239},
+  {n:"Къща музей Гео Милев",lat:42.42251,lng:25.63494,hdg:331,h:25,alt:243},
+  {n:"Самарско знаме",lat:42.43418,lng:25.65567,hdg:258,h:25,alt:265},
+  {n:"Парк Аязмото",lat:42.44142,lng:25.61468,hdg:137,h:25,alt:438}],
+ gates:[[42.42709,25.6248,244,69],[42.42653,25.62778,247],[42.42502,25.62905,239],[42.42361,25.63411,226],[42.42705,25.64074,228],
+  [42.43392,25.65401,259,17],[42.43729,25.64314,229],[42.43897,25.63771,250],[42.43999,25.62314,319],[42.4405,25.61585,411],
+  [42.43514,25.61412,315],[42.42441,25.61067,284,155],[42.42709,25.6248,244]]},
+ {n:"Русе",art:3,race:"Обиколка на Русе",best:"best.ruse.",lat:43.8506,lng:25.9538,floor:-5,places:[
+  ["Паметник на свободата",43.84872,25.95341,54],["Пантеон на възрожденците",43.85061,25.96077,64],["Музей на транспорта",43.8608,25.96368,32],
+  ["Къщата на Калиопа",43.85239,25.95163,45],["Крепост Сексагинта Приста",43.84704,25.94595,41],["Исторически музей",43.84403,25.94759,57]],
+ spawns:[
+  {n:"Паметник на свободата",lat:43.84748,lng:25.95313,hdg:9,h:25,alt:71},
+  {n:"Пантеон на възрожденците",lat:43.85061,lng:25.96251,hdg:270,h:25,alt:64},
+  {n:"Музей на транспорта",lat:43.86183,lng:25.96468,hdg:215,h:25,alt:39},
+  {n:"Къщата на Калиопа",lat:43.85333,lng:25.95047,hdg:138,h:25,alt:60},
+  {n:"Крепост Сексагинта Приста",lat:43.84637,lng:25.94447,hdg:58,h:25,alt:48},
+  {n:"Река Дунав",lat:43.8505,lng:25.9415,hdg:125,h:25,alt:39}],
+ gates:[[43.84872,25.95341,70,32],[43.85061,25.96077,80],[43.85571,25.96223,67],[43.8608,25.96368,48,336],[43.858,25.95966,83],
+  [43.85519,25.95565,66],[43.85239,25.95163,61],[43.84972,25.94879,70],[43.84704,25.94595,57],[43.84403,25.94759,73,121],
+  [43.84637,25.9505,66],[43.84872,25.95341,70]]},
+ {n:"Плевен",art:0,race:"Обиколка на Плевен",best:"best.pleven.",lat:43.403,lng:24.6144,floor:34,places:[
+  ["Плевенска панорама",43.3988,24.60651,229],["Скобелев парк",43.39699,24.60825,160],["Паметник Майка България",43.4011,24.61412,171],
+  ["Художествена галерия",43.40326,24.61654,127],["Исторически музей",43.40451,24.61809,122],["Мавзолей Св. Георги Победоносец",43.40741,24.61954,128],
+  ["Водна каскада",43.40871,24.61795,119]],
+ spawns:[
+  {n:"Плевенска панорама",lat:43.39806,lng:24.60511,hdg:54,h:25,alt:221},
+  {n:"Паметник Майка България",lat:43.39985,lng:24.61391,hdg:7,h:25,alt:198},
+  {n:"Художествена галерия",lat:43.402,lng:24.61654,hdg:0,h:25,alt:154},
+  {n:"Исторически музей",lat:43.40514,lng:24.61959,hdg:240,h:25,alt:127},
+  {n:"Мавзолей Св. Георги Победоносец",lat:43.40838,lng:24.62065,hdg:220,h:60,alt:161},
+  {n:"Водна каскада",lat:43.40986,lng:24.61866,hdg:204,h:25,alt:139}],
+ gates:[[43.3988,24.60651,245,86],[43.39699,24.60825,176,111],[43.39905,24.61118,207],[43.4011,24.61412,187],[43.40326,24.61654,143],
+  [43.40451,24.61809,138],[43.40741,24.61954,144],[43.40871,24.61795,135,284],[43.40541,24.61414,154],[43.4021,24.61032,174],
+  [43.3988,24.60651,245]]},
+ {n:"Сливен",art:4,race:"Обиколка на Сливен",best:"best.sliven.",lat:42.6819,lng:26.3172,floor:199,places:[
+  ["Паметник на Хаджи Димитър",42.68143,26.31521,274],["Катедрала Св. Димитър",42.68092,26.31523,271],["Градски часовник",42.6809,26.31641,295],
+  ["Исторически музей",42.6803,26.31797,277],["Художествена галерия",42.68046,26.31963,275],["Музей на сливенския бит",42.68734,26.31876,291],
+  ["Халката",42.70824,26.34899,540],["Карандила",42.71488,26.37418,960]],
+ spawns:[
+  {n:"Паметник на Хаджи Димитър",lat:42.68017,lng:26.31521,hdg:0,h:25,alt:280},
+  {n:"Градски часовник",lat:42.67964,lng:26.31641,hdg:0,h:25,alt:288},
+  {n:"Исторически музей",lat:42.67904,lng:26.31797,hdg:0,h:25,alt:298},
+  {n:"Музей на сливенския бит",lat:42.68857,lng:26.31911,hdg:192,h:25,alt:329},
+  {n:"Халката",lat:42.70918,lng:26.35013,hdg:222,h:25,alt:582},
+  {n:"Карандила",lat:42.71566,lng:26.37552,hdg:232,h:25,alt:977}],
+ gates:[[42.68143,26.31521,290,38],[42.6803,26.31797,293,82],[42.68382,26.31837,299],[42.68734,26.31876,307],[42.69431,26.32884,443],
+  [42.70127,26.33891,407],[42.70824,26.34899,556],[42.6993,26.33773,379],[42.69037,26.32647,312],[42.68143,26.31521,290]]},
+ {n:"Добрич",art:0,race:"Обиколка на Добрич",best:"best.dobrich.",lat:43.5686,lng:27.8328,floor:142,places:[
+  ["Музей Йордан Йовков",43.56493,27.82919,231],["Етнографска къща",43.56634,27.83163,226],["Исторически музей",43.57102,27.83062,234],
+  ["Комплекс Добротица",43.57013,27.84322,235],["Паметник на хан Аспарух",43.55885,27.83218,246],["Парк Свети Георги",43.56308,27.82986,214],
+  ["Военно гробище",43.58588,27.83291,228]],
+ spawns:[
+  {n:"Музей Йордан Йовков",lat:43.5639,lng:27.82818,hdg:36,h:25,alt:242},
+  {n:"Етнографска къща",lat:43.56516,lng:27.83102,hdg:21,h:25,alt:241},
+  {n:"Исторически музей",lat:43.57207,lng:27.82967,hdg:147,h:25,alt:250},
+  {n:"Комплекс Добротица",lat:43.57038,lng:27.84492,hdg:259,h:25,alt:258},
+  {n:"Паметник на хан Аспарух",lat:43.55759,lng:27.8321,hdg:3,h:25,alt:260}],
+ gates:[[43.56493,27.82919,247],[43.56634,27.83163,242,29],[43.57102,27.83062,250,27],[43.57057,27.83692,224],[43.57013,27.84322,251,134],
+  [43.56637,27.83954,231],[43.56261,27.83586,249],[43.55885,27.83218,262,254],[43.56308,27.82986,230],[43.56493,27.82919,247]]},
+ {n:"Шумен",art:0,race:"Обиколка на Шумен",best:"best.shumen.",lat:43.2684,lng:26.9185,floor:144,places:[
+  ["Създатели на българската държава",43.26188,26.92293,456],["Паметник на свободата",43.27001,26.92594,240],["Исторически музей",43.27038,26.9274,243],
+  ["Къща музей Панайот Волов",43.27361,26.93251,207],["Музей Панчо Владигеров",43.27193,26.91948,226],["Куршум чешма",43.26844,26.91582,283],
+  ["Часовникова кула",43.26875,26.91068,269],["Шуменска крепост",43.26219,26.89364,460]],
+ spawns:[
+  {n:"Създатели на българската държава",lat:43.26075,lng:26.92369,hdg:334,h:25,alt:475},
+  {n:"Паметник на свободата",lat:43.27037,lng:26.92759,hdg:253,h:25,alt:265},
+  {n:"Къща музей Панайот Волов",lat:43.27418,lng:26.93405,hdg:243,h:70,alt:266},
+  {n:"Музей Панчо Владигеров",lat:43.27317,lng:26.91981,hdg:191,h:25,alt:245},
+  {n:"Куршум чешма",lat:43.26847,lng:26.9141,hdg:91,h:25,alt:292},
+  {n:"Часовникова кула",lat:43.26883,lng:26.90896,hdg:93,h:25,alt:268}],
+ gates:[[43.26188,26.92293,472],[43.26595,26.92444,312],[43.27001,26.92594,256],[43.27181,26.92923,246],[43.27361,26.93251,223,21],
+  [43.27277,26.926,247],[43.27193,26.91948,242],[43.26844,26.91582,299],[43.26875,26.91068,285,239],[43.26532,26.91681,386],
+  [43.26188,26.92293,472]]},
+ {n:"Перник",art:4,race:"Обиколка на Перник",best:"best.pernik.",lat:42.605,lng:23.026,floor:627,places:[
+  ["Дворец на културата",42.60657,23.02913,712],["Минна дирекция",42.60917,23.03022,713],["Музей на минното дело",42.60948,23.02933,706],
+  ["Централен парк",42.60635,23.02756,692],["Западен парк",42.60411,23.02226,739],["Крепост Перник",42.59444,23.01767,747]],
+ spawns:[
+  {n:"Дворец на културата",lat:42.60728,lng:23.03054,hdg:236,h:25,alt:719},
+  {n:"Минна дирекция",lat:42.61018,lng:23.03124,hdg:217,h:55,alt:748},
+  {n:"Музей на минното дело",lat:42.61059,lng:23.03015,hdg:209,h:25,alt:732},
+  {n:"Западен парк",lat:42.60372,lng:23.02064,hdg:72,h:25,alt:755},
+  {n:"Крепост Перник",lat:42.59335,lng:23.01681,hdg:30,h:25,alt:762}],
+ gates:[[42.60657,23.02913,728],[42.60917,23.03022,729,342],[42.60664,23.02624,714],[42.60411,23.02226,755],[42.59927,23.01996,738],
+  [42.59444,23.01767,763,176],[42.59848,23.02149,717],[42.60253,23.02531,723],[42.60657,23.02913,728]]},
+ {n:"Хасково",art:0,race:"Обиколка на Хасково",best:"best.haskovo.",lat:41.9305,lng:25.5516,floor:119,places:[
+  ["Света Богородица",41.92831,25.55406,237],["Камбанария",41.92822,25.55347,228],["Парк Ямача",41.92755,25.5508,237],
+  ["Градски парк",41.93359,25.5428,201],["Кирково училище",41.93298,25.55092,188],["Исторически музей",41.93237,25.55769,194]],
+ spawns:[
+  {n:"Света Богородица",lat:41.92734,lng:25.55514,hdg:320,h:25,alt:235},
+  {n:"Градски парк",lat:41.93412,lng:25.54127,hdg:115,h:25,alt:205},
+  {n:"Кирково училище",lat:41.93421,lng:25.55057,hdg:168,h:25,alt:203},
+  {n:"Исторически музей",lat:41.93285,lng:25.55925,hdg:248,h:25,alt:208}],
+ gates:[[41.92831,25.55406,253,295],[41.92755,25.5508,253],[41.93057,25.5468,219],[41.93359,25.5428,217,353],[41.93328,25.54686,210],
+  [41.93298,25.55092,204],[41.93237,25.55769,210,135],[41.92831,25.55406,253]]},
+ {n:"Благоевград",art:4,race:"Обиколка на Благоевград",best:"best.blagoevgrad.",lat:42.0225,lng:23.1061,floor:325,places:[
+  ["Часовникова кула",42.02519,23.10311,422],["Паметник на Гоце Делчев",42.02163,23.10136,394],["Квартал Вароша",42.02122,23.10348,396],
+  ["Исторически музей",42.02042,23.10293,401],["Младежки дом",42.02014,23.10231,397],["Зоопарк",42.01458,23.10206,429],
+  ["Парк Бачиново",42.03431,23.12721,455]],
+ spawns:[
+  {n:"Часовникова кула",lat:42.02617,lng:23.10204,hdg:141,h:25,alt:441},
+  {n:"Паметник на Гоце Делчев",lat:42.02133,lng:23.09972,hdg:76,h:25,alt:427},
+  {n:"Квартал Вароша",lat:42.02052,lng:23.10207,hdg:56,h:25,alt:409},
+  {n:"Младежки дом",lat:42.01933,lng:23.10102,hdg:50,h:25,alt:421},
+  {n:"Зоопарк",lat:42.0134,lng:23.10146,hdg:21,h:25,alt:427}],
+ gates:[[42.02519,23.10311,438,163],[42.02163,23.10136,410],[42.02122,23.10348,412,135],[42.0179,23.10277,452],[42.01458,23.10206,445,153],
+  [42.02116,23.11044,563],[42.02773,23.11883,576],[42.03431,23.12721,471],[42.03127,23.11918,467],[42.02823,23.11114,432],
+  [42.02519,23.10311,438]]},
+ {n:"Ямбол",art:0,race:"Обиколка на Ямбол",best:"best.yambol.",lat:42.4846,lng:26.5021,floor:66,places:[
+  ["Безистен",42.48383,26.50567,150],["Стара джамия",42.48442,26.50589,153],["Исторически музей",42.48338,26.50796,153],
+  ["Музей на бойната слава",42.48889,26.50519,148],["Розариум",42.48682,26.49543,142],["Градски парк",42.48634,26.49816,141],
+  ["Крепост Дъбилин",42.48345,26.49742,137],["Каргон",42.47946,26.50101,131]],
+ spawns:[
+  {n:"Безистен",lat:42.48349,lng:26.50731,hdg:286,h:25,alt:164},
+  {n:"Исторически музей",lat:42.48305,lng:26.5096,hdg:285,h:25,alt:176},
+  {n:"Музей на бойната слава",lat:42.49,lng:26.50599,hdg:208,h:25,alt:164},
+  {n:"Крепост Дъбилин",lat:42.48306,lng:26.4958,hdg:72,h:25,alt:154},
+  {n:"Каргон",lat:42.47821,lng:26.50075,hdg:9,h:25,alt:150}],
+ gates:[[42.48383,26.50567,166],[42.48338,26.50796,169,66],[42.48613,26.50657,161],[42.48889,26.50519,164,309],[42.48785,26.50031,165],
+  [42.48682,26.49543,158,220],[42.48345,26.49742,153],[42.47946,26.50101,147,110],[42.48383,26.50567,166]]},
+ {n:"Монтана",art:4,race:"Обиколка на Монтана",best:"best.montana.",lat:43.4030,lng:23.2215,floor:76,places:[
+  ["Площад Жеравица",43.40852,23.22452,143],["Паметник на Септемврийското въстание",43.40858,23.22363,148],["Исторически музей",43.40607,23.22696,148],
+  ["Градски парк",43.4082,23.22673,142],["Парк Монтанезиум",43.40751,23.22002,146],["Крепост Монтанезиум",43.40118,23.21924,175],
+  ["Стадион Огоста",43.39848,23.2253,144],["Сините езера",43.39556,23.22471,143],["Язовир Огоста",43.39609,23.2136,193]],
+ spawns:[
+  {n:"Площад Жеравица",lat:43.40852,lng:23.2262,hdg:270,h:25,alt:167},
+  {n:"Исторически музей",lat:43.40715,lng:23.22696,hdg:180,h:25,alt:175},
+  {n:"Крепост Монтанезиум",lat:43.402,lng:23.22038,hdg:225,h:40,alt:199},
+  {n:"Стадион Огоста",lat:43.3976,lng:23.22652,hdg:315,h:25,alt:171},
+  {n:"Сините езера",lat:43.39435,lng:23.22471,hdg:0,h:25,alt:170},
+  {n:"Язовир Огоста",lat:43.39696,lng:23.2158,hdg:270,h:70,alt:226}],
+ gates:[[43.40852,23.22452,165],[43.40751,23.22002,170,225],[43.40435,23.21963,172],[43.40118,23.21924,193],[43.39609,23.2136,210,190],
+  [43.39346,23.21448,202,120],[43.39556,23.22471,162,45],[43.39848,23.2253,164],[43.40228,23.22613,173],[43.40607,23.22696,167],
+  [43.4082,23.22673,168,320],[43.40852,23.22452,165]]}];
+/* активният град; менюто показва cfg.city, който става активен при старт */
+let city=0,PLACES,SPAWNS,GATES,gatesXYZ,O,MLNG;
+const GATE_R = 12;
+const MODES = [
+  ["Лесен","Държи височина и спира сам, когато пуснеш клавишите. За начало."],
+  ["Angle","Изравнява се сам, но газта е изцяло твоя."],
+  ["Acro","Истинско FPV: без стабилизация, с лупинги и рол. Най-добре с радиоуправление."],
+  ["DJI","Като камера дрон: стои на място, пази височина, камерата е стабилизирана и спира пред препятствия (без Sport). Q / E накланят камерата, B го връща на старта, а 4 сменя Cine, Normal и Sport."]];
+
+/* ---------- Координати: изток, север, горе в метри ---------- */
+const MLAT = 111080;
+const toXYZ = (lat,lng,alt) => [(lng-O.lng)*MLNG,(lat-O.lat)*MLAT,alt];
+const toGeo = p => ({lat:O.lat+p[1]/MLAT, lng:O.lng+p[0]/MLNG, altitude:p[2]});
+
+function useCity(i){
+  const c=CITIES[i];city=i;O={lat:c.lat,lng:c.lng};MLNG=111320*Math.cos(c.lat*RAD)*1.0015;
+  PLACES=c.places;SPAWNS=c.spawns;GATES=c.gates;gatesXYZ=GATES.map(g=>toXYZ(...g));
+}
+useCity(0);
+const bestKey=()=>CITIES[city].best+cfg.mode;
+
+/* ---------- Вектори и кватерниони [w,x,y,z] ---------- */
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k], sub=(a,b)=>add(a,b,-1);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len=a=>Math.hypot(...a);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l]};
+const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+  a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const qrot=(q,v)=>{const u=[q[1],q[2],q[3]],t=cross(u,v).map(x=>2*x);return add(add(v,t,q[0]),cross(u,t))};
+const qnorm=q=>{const l=Math.hypot(...q);return q.map(x=>x/l)};
+const qaxis=(ax,a)=>{const s=Math.sin(a/2);return [Math.cos(a/2),ax[0]*s,ax[1]*s,ax[2]*s]};
+/* завъртане, при което „горе“ на дрона сочи по z, а носът е към курс psi */
+function qLook(z,psi){
+  z=norm(z); const x=norm(cross([Math.sin(psi),Math.cos(psi),0],z)), y=cross(z,x);
+  const m00=x[0],m10=x[1],m20=x[2],m01=y[0],m11=y[1],m21=y[2],m02=z[0],m12=z[1],m22=z[2],tr=m00+m11+m22;
+  let q;
+  if(tr>0){const s=Math.sqrt(tr+1)*2;q=[s/4,(m21-m12)/s,(m02-m20)/s,(m10-m01)/s]}
+  else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;q=[(m21-m12)/s,s/4,(m01+m10)/s,(m02+m20)/s]}
+  else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;q=[(m02-m20)/s,(m01+m10)/s,s/4,(m12+m21)/s]}
+  else{const s=Math.sqrt(1+m22-m00-m11)*2;q=[(m10-m01)/s,(m02+m20)/s,(m12+m21)/s,s/4]}
+  return qnorm(q);
+}
+
+/* ---------- Настройки ---------- */
+const store={get(k,d){try{const v=localStorage.getItem("pfpv."+k);return v===null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem("pfpv."+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem("pfpv."+k)}catch{}}};
+const cfg=Object.assign({mode:2,dji:2,gimInv:false,city:0,spawn:0,up:20,fov:75,belly:false,pow:11,hover:.22,grav:1.45,wash:true,mid:.5,tex:0,rtype:1,
+  actual:[[70,533,0],[70,533,0],[70,533,0]],bf:[[1,.62,0],[1,.62,0],[1,.62,0]],labels:true,light:1,sound:false,vol:70},store.get("cfg",{}));
+if(store.get("cfg",{}).grav===undefined&&cfg.pow===8)cfg.pow=11;                         // старата стойност по подразбиране беше слаба за 700 г
+if(cfg.tune!==2){if(cfg.grav===1.2)cfg.grav=1.45;cfg.tune=2}                                                  // 1.2 беше предишната стойност по подразбиране
+if(cfg.twr){if(cfg.twr!==5){cfg.pow=cfg.twr;cfg.hover=Math.max(cfg.hover,1/cfg.pow)}delete cfg.twr}   // настройка от по-стара версия
+const save=()=>store.set("cfg",cfg);
+/* подредба на HUD: решетка 53x20 като HD canvas в очилата; a: 0 ляво, 1 център, 2 дясно */
+const HDEF=()=>({size:1,bsize:1,font:0,ch:{style:"hd",color:"#ffffff",size:1,x:0,y:0},it:{
+  thr:{x:1,y:1,a:0,on:true},timer:{x:1,y:2.5,a:0,on:true},mode:{x:1,y:4,a:0,on:true},
+  compass:{x:26.5,y:.5,a:1,on:true},race:{x:26.5,y:innerWidth<760?3.5:2,a:1,on:true},speed:{x:1,y:9.5,a:0,on:true},
+  alt:{x:52,y:9.5,a:2,on:true},home:{x:52,y:11,a:2,on:true},cross:{x:26.5,y:9.5,a:1,on:true},
+  horizon:{x:0,y:0,a:0,on:false},sticks:{x:26.5,y:17,a:1,on:true},belly:{x:52.3,y:.4,a:2,on:true}}});
+{const d=HDEF(),o=cfg.hud;if(o){for(const k in d.it)Object.assign(d.it[k],o.it?.[k]);d.size=o.size;d.bsize=o.bsize;d.font=o.font;Object.assign(d.ch,o.ch);
+  if(typeof d.ch.style==="number")d.ch.style=["hd","dot","cross","font"][d.ch.style]||"hd";                    // номера от по-стара версия
+  if(o.font===1&&d.ch.style==="hd"&&!d.ch.picked)d.ch.style="font"}cfg.hud=d}
+
+/* ---------- Състояние ---------- */
+let M=null,B=null,state="menu",resumeTo="ready";     // menu | load | ready | fly | crash
+const D={p:[0,0,200],v:[0,0,0],q:[1,0,0,0],w:[0,0,0],thr:0,motor:0,psi:0};
+let hist=[],histT=0,home=null,grace=0,crashT=0,flightT=0,msg="",msgT=0;
+let race=null;                                        // {i,t}
+let seen={m:{r:0,pose:null},b:{r:0,pose:null}},fwd=null,gnd=null;
+
+/* ---------- Вход ---------- */
+const keys={}; let kThr=0; const touch={on:false,l:[0,0],r:[0,0]};
+const GAMEKEYS=/^(Key[WASDRHLMCQEB]|Arrow|Digit[1234]|Escape|Space)/;
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||!GAMEKEYS.test(e.code))return;
+  if(state==="menu"){ if(hudEdit)return hudKey(e); if(e.code==="Escape"){if(!$("rc").hidden)rcClose();else if(M&&!failed)resume()} return; }
+  e.preventDefault();e.stopPropagation(); if(!e.repeat)press(e.code); keys[e.code]=true;
+},true);
+addEventListener("keyup",e=>{keys[e.code]=false},true);
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+function press(c){
+  if(state==="load")return;
+  if(c==="Escape")openMenu();
+  else if(c==="KeyR")rewind();
+  else if(c==="KeyH")goHome();
+  else if(c==="KeyL"){cfg.labels=!cfg.labels;save()}
+  else if(c==="KeyC"){const o=cfg.hud.it.cross;o.on=!o.on;save()}
+  else if(c==="KeyM"){cfg.sound=!cfg.sound;save();drawSound();setVol();say(cfg.sound?"Sound on":"Sound off")}
+  else if(c==="KeyB")rthToggle();
+  else if(c==="Digit4"&&cfg.mode===3)setSub((cfg.dji+1)%3);
+  else if(/^Digit/.test(c))setMode(+c[5]-1);
+}
+function setSub(i){if(cfg.dji===i)return;cfg.dji=i;save();if(state!=="menu")say(["Cine","Normal","Sport"][i]);drawMenu()}
+function setMode(i){cfg.mode=i;D.rth=null;D.hold=[null,null];save();kThr=cfg.hover;D.psi=heading();if(state!=="menu")say(["Easy","Angle","Acro","DJI"][i]+" mode");drawMenu()}
+
+/* ---------- Геймпад и радио ----------
+   cal: ax={t,y,p,r}: {i ос, s посока, c център, lo, hi}; sw={arm,mode,reset,home}: {k:"a"|"b", i, on} */
+let padPrev=[],swPrev={},lowSeen=false,hadRadio=false;
+const calKey=g=>isDJI3(g)?"rc.dji3":"rc."+g.id, calCache={};
+function calOf(g){
+  const ck=calKey(g);if(calCache[ck])return calCache[ck];
+  if(isDJI3(g)&&!store.get(ck,null)){                 // настройки, записани от по-стара версия под името на устройството
+    try{const old=Object.keys(localStorage).find(k=>/^pfpv\.rc\..*2ca3.*1021/i.test(k));if(old)localStorage.setItem("pfpv."+ck,localStorage.getItem(old))}catch{}
+  }
+  const d=(i,s=1)=>({i,s,c:0,lo:-1,hi:1}),std=g.mapping==="standard",saved=store.get(ck,null),mbed=isPico(g),pico=!std&&(isCRSF(g)||mbed)&&{r:d(0),p:d(1),t:d(3),y:d(4)};
+  if(mbed&&pico){pico.r.c=-.006;pico.p.c=.01;for(const k in pico)pico[k].lo=-.998}
+  // некалибриран запис за CRSFJoystick: стиковете идват от профила, ключовете остават (освен ако сочат към стик)
+  if(saved&&pico&&!saved.done){saved.ax=pico;saved.done=true;for(const k in saved.sw)if(saved.sw[k].k==="a"&&[0,1,3,4].includes(saved.sw[k].i))delete saved.sw[k]}
+  return calCache[ck]=saved||{done:isDJI3(g)||isCam(g)||!!pico,spring:isCam(g),sw:mbed&&pico?{arm:{k:"b",i:0,on:1}}:{},ax:pico||(std?{t:d(1,-1),y:d(0),p:d(3,-1),r:d(2)}:{r:d(0),p:d(1),t:d(2),y:d(3)})};
+}
+/* CRSFJoystick (ELRS приемник + RP2040, USB 1235:0050): X=roll, Y=pitch, Rx=газ, Ry=yaw, Z=канал 5 (обикновено Arm), Rz=канал 6 */
+const isCRSF=g=>vidpid(g)==="1235:0050";
+/* същият фърмуер, но с USB номера на Pico; Arm е първият бутон (канал 5) */
+const isPico=g=>vidpid(g)==="2e8a:00c0"&&/pico/i.test(g.id);
+const axis=(g,a)=>{const v=(g.axes[a.i]??0)-a.c;return clamp(v/(v<0?a.c-a.lo:a.hi-a.c||1),-1,1)*a.s};
+const swVal=(g,w)=>w.k==="b"?(g.buttons[w.i]?.value??0):(g.axes[w.i]??0);
+const swOn=(g,w)=>!!w&&Math.abs(swVal(g,w)-w.on)<.4;
+/* DJI FPV Remote Controller 3 (USB 2ca3:1021): каналите са roll, pitch, газ, yaw, колелце; посоките и обхватът са известни.
+   Ако браузърът не го покаже като джойстик (случва се на Mac), четем го направо през WebHID:
+   13 байта = 24 бутона + 5 числа int16 от -660 до 660. */
+const isDJI3=g=>/2ca3.*1021/i.test(g.id);
+let hidPad=null;
+async function hidOpen(d){
+  if(!d||d.vendorId!==0x2ca3||d.productId!==0x1021)return false;
+  if(!d.opened)await d.open();
+  const g={id:"DJI FPV Remote Controller 3 (2ca3 1021)",connected:true,mapping:"",timestamp:0,axes:[0,0,0,0,0],buttons:Array.from({length:24},()=>({value:0,pressed:false})),dev:d};
+  d.oninputreport=e=>{const v=e.data;if(v.byteLength<13)return;
+    for(let i=0;i<5;i++)g.axes[i]=clamp(v.getInt16(3+2*i,true)/660,-1,1);
+    for(let i=0;i<24;i++){const on=v.getUint8(i>>3)>>(i&7)&1;g.buttons[i].value=on;g.buttons[i].pressed=!!on}
+    g.timestamp=performance.now();hidPad=g};
+  return true;
+}
+if(navigator.hid){
+  navigator.hid.getDevices().then(l=>l.forEach(d=>hidOpen(d).catch(()=>{}))).catch(()=>{});
+  navigator.hid.addEventListener("connect",e=>hidOpen(e.device).catch(()=>{}));
+  navigator.hid.addEventListener("disconnect",e=>{if(hidPad?.dev===e.device)hidPad=null});
+}
+async function hidAsk(){
+  try{
+    const l=await navigator.hid.requestDevice({filters:[{vendorId:0x2ca3}]});
+    if(!l.length)return card("Не е избрано устройство","Ако списъкът беше празен, компютърът не вижда радиото. Смени кабела или мини през USB-A адаптер или хъб и опитай пак.","Опитай пак",hidAsk);
+    let ok=false;for(const d of l)ok=await hidOpen(d)||ok;
+    if(!ok)return card("Непознат модел DJI",`${l[0].productName||"Устройство"} (${l[0].productId.toString(16)}). Кажи ми това число и ще го добавя.`,"Опитай пак",hidAsk);
+    card("Свързано","Мръдни стик. Ако нищо не се случи до няколко секунди, изключи дистанционното, извади кабела, включи го пак и опитай отново.","Опитай пак",hidAsk);
+  }catch(e){card("Не успях да отворя радиото","Затвори другите симулатори и DJI Assistant, извади кабела, включи го пак и опитай отново.","Опитай пак",hidAsk)}
+}
+/* Всеки друг USB джойстик (ELRS приемник през Raspberry Pi Pico, EdgeTX и т.н.), прочетен направо през WebHID.
+   Осите са подредени по HID usage (X=0, Y=1, Z=2, Rx=3...), както ги подрежда и Chrome, а името е същото, за да важи калибрирането. */
+let joyPad=null;
+const hex4=n=>n.toString(16).padStart(4,"0"),vidpid=g=>(/Vendor: (\w+) Product: (\w+)/i.exec(g.id)||[]).slice(1).join(":").toLowerCase();
+function joyLayout(d){
+  const out={};const walk=cs=>{for(const c of cs||[]){
+    for(const rep of c.inputReports||[]){const L=out[rep.reportId]??={bit:0,f:[]};
+      for(const it of rep.items||[]){
+        for(let k=0;k<it.reportCount;k++){
+          const u=it.isRange?it.usageMinimum+k:it.usages?.[Math.min(k,it.usages.length-1)]??0,pg=u>>>16,id=u&0xffff;
+          if(!it.isConstant&&it.isAbsolute!==false&&((pg===1&&id>=0x30&&id<=0x38)||pg===9||(pg===2&&id===0xbb)))L.f.push({at:L.bit+k*it.reportSize,n:it.reportSize,lo:it.logicalMinimum,hi:it.logicalMaximum,ax:pg===1?id-0x30:pg===2?7:-1,b:pg===9?id-1:-1});
+        }
+        L.bit+=it.reportSize*it.reportCount;
+      }}
+    walk(c.children)}};walk(d.collections);return out;
+}
+async function joyOpen(d){
+  if(!d||(d.vendorId===0x2ca3&&d.productId===0x1021))return false;
+  const lay=joyLayout(d),all=Object.values(lay).flatMap(l=>l.f),na=Math.max(-1,...all.map(f=>f.ax))+1,nb=Math.max(-1,...all.map(f=>f.b))+1;
+  if(all.filter(f=>f.ax>=0).length<4)return false;
+  if(!d.opened)await d.open();
+  const g={id:`${d.productName||"USB джойстик"} (Vendor: ${hex4(d.vendorId)} Product: ${hex4(d.productId)})`,connected:true,mapping:"",timestamp:0,axes:Array(na).fill(0),buttons:Array.from({length:nb},()=>({value:0,pressed:false})),dev:d};
+  d.oninputreport=e=>{const L=lay[e.reportId];if(!L)return;const v=e.data;
+    for(const f of L.f){
+      let x=0;for(let i=0;i<f.n;i++){const q=f.at+i;if(q>>3>=v.byteLength)break;x+=(v.getUint8(q>>3)>>(q&7)&1)*2**i}
+      if(f.lo<0&&x>=2**(f.n-1))x-=2**f.n;
+      if(f.ax>=0)g.axes[f.ax]=f.hi>f.lo?clamp((x-f.lo)/(f.hi-f.lo)*2-1,-1,1):0;else{g.buttons[f.b].value=x?1:0;g.buttons[f.b].pressed=!!x}
+    }
+    g.timestamp=performance.now();joyPad=g};
+  return true;
+}
+if(navigator.hid){
+  navigator.hid.getDevices().then(l=>l.forEach(d=>joyOpen(d).catch(()=>{}))).catch(()=>{});
+  navigator.hid.addEventListener("connect",e=>joyOpen(e.device).catch(()=>{}));
+  navigator.hid.addEventListener("disconnect",e=>{if(joyPad?.dev===e.device)joyPad=null});
+}
+async function joyAsk(){
+  const again="Опитай пак";
+  try{
+    const l=await navigator.hid.requestDevice({filters:[4,5,8].map(usage=>({usagePage:1,usage}))});
+    if(!l.length)return card("Не е избрано устройство","Ако списъкът беше празен, компютърът не вижда джойстик. Извади и пъхни пак USB кабела на приемника (Pico) и провери дали кабелът пренася данни.",again,joyAsk);
+    let ok=false;for(const d of l)ok=await joyOpen(d)||ok;
+    if(!ok)return card("Това устройство няма четири оси",`${l[0].productName} (${hex4(l[0].vendorId)}:${hex4(l[0].productId)}). Кажи ми този ред и ще го разгледам.`,again,joyAsk);
+    card("Свързано, чакам данни","Включи радиото и мръдни стик. Ако нищо не се движи, приемникът вероятно не е вързан с радиото.",again,joyAsk);
+  }catch(e){card("Не успях да отворя джойстика",`${e.message}. Извади USB кабела, пъхни го пак и опитай отново.`,again,joyAsk)}
+}
+/* Дистанционни на камера дронове. Не са джойстици: на въпрос „къде са стиковете“ отговарят с пакет DUML.
+   RC-N1/N2/N3 говорят по сериен порт (Web Serial), DJI RC 2 по USB bulk (WebUSB).
+   Пращаме само три команди: 06/24 режим симулатор, 06/01 стикове, 06/27 бутони. */
+const isCam=g=>/^DJI RC(-N| 2)/.test(g.id);
+const crcT=(n,poly)=>Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?(i>>>1)^poly:i>>>1;return i});
+const C8=crcT(8,0x8c),C16=crcT(16,0x8408);
+const crc8=(b,n)=>{let c=0x77;for(let i=0;i<n;i++)c=C8[(c^b[i])&255];return c};
+const crc16=(b,n)=>{let c=0x3692;for(let i=0;i<n;i++)c=(c>>>8)^C16[(c^b[i])&255];return c};
+function duml(cmd,data=[]){
+  const n=13+data.length,b=new Uint8Array(n);b.set([0x55,n&255,n>>8|4,0,0x0a,6,0xeb,0x34,0x40,6,cmd,...data]);
+  b[3]=crc8(b,3);const c=crc16(b,n-2);b[n-2]=c&255;b[n-1]=c>>8;return b;
+}
+let camPad=null,camLoud=false;
+function camLink(id,buttons){
+  const g={id,connected:true,mapping:"",timestamp:0,axes:Array(6).fill(0),buttons:Array.from({length:4},()=>({value:0,pressed:false}))};let buf=[];
+  g.feed=chunk=>{
+    for(const x of chunk)buf.push(x);
+    while(buf.length>=4){
+      if(buf[0]!==0x55){const i=buf.indexOf(0x55);buf=i<0?[]:buf.slice(i);continue}
+      const n=buf[1]|(buf[2]&3)<<8;
+      if(n<13||crc8(buf,3)!==buf[3]){buf.shift();continue}
+      if(buf.length<n)return;
+      const f=buf.slice(0,n);if(crc16(f,n-2)!==(f[n-2]|f[n-1]<<8)){buf.shift();continue}
+      buf=buf.slice(n);packet(f,n);
+    }
+  };
+  const packet=(f,n)=>{
+    if(f[9]!==6)return;
+    if(f[10]===1&&(n===38||n===32)){                   // roll, pitch, газ, yaw, колелце: 364..1024..1684 през 3 байта
+      const o=n===38?13:12;for(let i=0;i<5;i++)g.axes[i]=clamp(((f[o+3*i]|f[o+3*i+1]<<8)-1024)/660,-1,1);
+      if(!g.timestamp&&camLoud){camLoud=false;if(cfg.mode!==3)setMode(3)}
+      if(!g.timestamp)store.set("cam."+(buttons?"serial":"usb"),true);
+      g.timestamp=performance.now();camPad=g;
+    }else if(f[10]===0x27&&n===58){                    // ключ C/N/S като шеста ос, после четирите бутона
+      const v=f[28]<<8|f[29];g.axes[5]={0:1,0x1000:0,0x2000:-1}[v&0x3000]??0;g.hasMode=true;
+      [0x60,0x80,4,2].forEach((m,i)=>{const on=(v&m)===m;g.buttons[i].value=+on;g.buttons[i].pressed=on});
+    }
+  };
+  return g;
+}
+/* върти въпросите, докато write не се провали или радиото не замлъкне */
+async function camPoll(g,write,buttons){
+  let k=0,sim=false;const t0=performance.now();
+  while(!g.stop){
+    await write(duml(1));if(g.timestamp&&!sim){sim=true;await write(duml(0x24,[1]))}   // режим симулатор чак след първия отговор
+    if(buttons&&sim&&++k%4===0)await write(duml(0x27));
+    await new Promise(r=>setTimeout(r,12));
+    const now=performance.now();if(now-(g.timestamp||t0)>(g.timestamp?1200:2500))throw new Error("silent");
+  }
+}
+let camBusy=false;
+async function serialOpen(port){
+  await port.open({baudRate:115200});
+  const g=camLink("DJI RC-N (USB)",true),rd=port.readable.getReader(),wr=port.writable.getWriter();
+  const pump=(async()=>{for(;;){const {value,done}=await rd.read();if(done)return;g.feed(value)}})().catch(()=>{g.stop=true});
+  try{await camPoll(g,b=>wr.write(b),true)}
+  finally{if(camPad===g)camPad=null;await rd.cancel().catch(()=>{});await pump;try{rd.releaseLock()}catch{}try{wr.releaseLock()}catch{}await port.close().catch(()=>{});g.ok=!!g.timestamp}
+}
+/* DJI FPV RC 3 и камерното RC 2 имат един и същ USB номер. Различават се по интерфейсите: джойстикът е HID (клас 3). */
+const usbKind=d=>{const c=(d.configurations?.length?d.configurations:[d.configuration]).filter(Boolean).flatMap(c=>c.interfaces.map(i=>i.alternates?.[0]||i.alternate));
+  return c.some(a=>a.interfaceClass===3)?"fpv":c.some(a=>a.interfaceClass===255&&a.interfaceSubclass!==0x42)?"cam":"?"};
+async function usbOpen(d){
+  if(usbKind(d)!=="cam")throw new Error("fpv");
+  await d.open();if(!d.configuration)await d.selectConfiguration(1);
+  const it=d.configuration.interfaces.find(i=>i.alternate.interfaceClass===255&&i.alternate.interfaceSubclass!==0x42&&i.alternate.endpoints.some(e=>e.type==="bulk"));
+  if(!it)throw new Error("iface");
+  await d.claimInterface(it.interfaceNumber);
+  const ep=k=>it.alternate.endpoints.find(e=>e.direction===k&&e.type==="bulk").endpointNumber,i=ep("in"),o=ep("out"),g=camLink("DJI RC 2 (USB)",false);
+  (async()=>{while(!g.stop){const x=await d.transferIn(i,16384);if(x.data)g.feed(new Uint8Array(x.data.buffer,x.data.byteOffset,x.data.byteLength))}})().catch(()=>{g.stop=true});
+  try{await camPoll(g,b=>d.transferOut(o,b),false)}finally{g.stop=true;if(camPad===g)camPad=null;await d.close().catch(()=>{})}
+}
+const DJIV=0x2ca3,NOANS="Включи дистанционното преди кабела, ползвай долния USB-C порт и кабел за данни, не само за зареждане. Затвори DJI Assistant 2 и другите симулатори. На Mac опитай и през USB-A адаптер.";
+async function camAsk(kind){
+  if(camBusy)return;let dev;
+  try{dev=kind==="usb"?await navigator.usb.requestDevice({filters:[{vendorId:DJIV}]}):await navigator.serial.requestPort({filters:[{usbVendorId:DJIV}]})}
+  catch(e){return card(e.name==="NotFoundError"?"Не е избрано устройство":"Браузърът отказа достъп","Ако списъкът беше празен: "+NOANS)}
+  if(kind==="usb"&&usbKind(dev)!=="cam"){             // това е FPV дистанционно: пусни го и го свържи като джойстик
+    await dev.forget?.().catch(()=>{});
+    return card("Това е FPV дистанционно","То има отделна връзка. Натисни „DJI FPV Remote Controller 3“.");
+  }
+  camRun(kind,dev,true);
+}
+async function camRun(kind,dev,loud){
+  if(camBusy)return;camBusy=true;camLoud=loud;if(loud)card("Свързвам се…","Чакам дистанционното да отговори.");
+  let err="";try{await(kind==="usb"?usbOpen:serialOpen)(dev)}catch(e){err=e.message}
+  camBusy=false;if(err&&!store.get("cam."+kind,false))await dev.forget?.().catch(()=>{});  // не отговаря: не го пипай повече
+  if(!$("rc").hidden&&!rawPad())card("Няма връзка с дистанционното",(kind==="serial"&&loud?"Ако в списъка има два DJI порта, избери другия. ":"")+NOANS);
+}
+/* сами се свързваме само с дистанционно, което вече е отговаряло; другите разрешения връщаме */
+function camAuto(api,kind,list,mine){
+  if(!api)return;
+  const go=async l=>{for(const d of l.filter(mine)){
+    if(!store.get("cam."+kind,false)||(kind==="usb"&&usbKind(d)!=="cam"))await d.forget?.().catch(()=>{});
+    else if(!rawPad())camRun(kind,d,false);
+  }};
+  api[list]().then(go).catch(()=>{});
+  api.addEventListener("connect",e=>setTimeout(()=>go([kind==="usb"?e.device:e.target]),600));
+}
+camAuto(navigator.serial,"serial","getPorts",p=>p.getInfo?.().usbVendorId===DJIV);
+camAuto(navigator.usb,"usb","getDevices",d=>d.vendorId===DJIV);
+function allPads(){
+  const gps=[...(navigator.getGamepads?.()||[])].filter(g=>g&&!(hidPad&&isDJI3(g))&&!(joyPad&&vidpid(joyPad)===vidpid(g)));   // едно и също радио по два пътя: вземи прекия
+  return [...gps,hidPad,joyPad,camPad].filter(g=>g&&g.connected&&g.axes.length>=4);
+}
+let padPick=store.get("padpick",null);
+function rawPad(){
+  return allPads().sort((a,b)=>(b.id===padPick)-(a.id===padPick)||calOf(b).done-calOf(a).done||b.timestamp-a.timestamp)[0]||null;
+}
+function pad(){
+  const gp=rawPad();if(!gp)return null;
+  const cal=calOf(gp),radio=cal.done||gp.mapping!=="standard",db=radio?.008:.05;
+  const ax=k=>{const v=axis(gp,cal.ax[k]);return Math.abs(v)<db&&(k!=="t"||!radio)?0:v};
+  const out={id:gp.id,gp,radio,spring:!!cal.spring,t:ax("t"),y:ax("y"),p:ax("p"),r:ax("r"),armed:!cal.sw.arm||swOn(gp,cal.sw.arm)};
+  if(state!=="menu"&&state!=="load"){
+    const m=cal.sw.mode;
+    if(m&&!(cfg.mode===3&&isCam(gp)&&m.i===5)){       // в режим DJI ключът C/N/S сменя скоростта, не режима
+      const v=swVal(gp,m),i=m.k==="a"?clamp(Math.round(m.on>0?v+1:1-v),0,2):swOn(gp,m)?2:1;
+      if(i!==swPrev.mode){swPrev.mode=i;if(cfg.mode!==i)setMode(i)}
+    }
+    for(const [k,c] of [["reset","KeyR"],["home","KeyH"]]){const on=swOn(gp,cal.sw[k]);if(on&&swPrev[k]===false)press(c);swPrev[k]=on}
+    if(gp.mapping==="standard"&&!cal.done){
+      const b=gp.buttons.map(x=>x.pressed);
+      if(b[0]&&!padPrev[0])press("KeyR");if(b[3]&&!padPrev[3])setMode((cfg.mode+1)%4);if(b[9]&&!padPrev[9])press("Escape");
+      padPrev=b;
+    }
+  }
+  return out;
+}
+/* Betaflight криви: вход -1..1, изход °/с */
+function rateOf(i,x){
+  const a=Math.abs(x);let v;
+  if(cfg.rtype===0){const [c,m,e]=cfg.actual[i];v=x*c+Math.max(0,m-c)*a*(x**5*e+x*(1-e))}
+  else{let [rc,sup,e]=cfg.bf[i];x=x*a**3*e+x*(1-e);if(rc>2)rc+=14.54*(rc-2);v=200*rc*x/clamp(1-a*sup,.01,1)}
+  return clamp(v,-1998,1998);
+}
+function thrCurve(t){const m=cfg.mid,d=t-m,y=d>0?1-m:m;return y<=0?t:clamp(m+d*(1-cfg.tex+cfg.tex*d*d/(y*y)),0,1)}
+let smooth={y:0,p:0,r:0,t:0},padUsed=false,rcNow=null,padSeen=null;
+function readInput(dt){
+  const k=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0), g=pad();padSeen=g;
+  let y=k("KeyD","KeyA"),p=k("ArrowUp","ArrowDown"),r=k("ArrowRight","ArrowLeft"),t=k("KeyW","KeyS");
+  const s=Math.min(1,dt*7);                           // омекотяване само за клавиатурата
+  smooth.y+=(y-smooth.y)*s;smooth.p+=(p-smooth.p)*s;smooth.r+=(r-smooth.r)*s;smooth.t+=(t-smooth.t)*s;
+  if(y||p||r||t)padUsed=false;
+  const acroKb=cfg.mode===2?.55:1;
+  let o={y:smooth.y*.8,p:smooth.p*acroKb,r:smooth.r*acroKb,t:smooth.t,any:!!(y||p||r||t)};
+  kThr=clamp(kThr+t*dt*.5,0,1); o.thr=kThr; rcNow=null;
+  if(!g&&hadRadio&&padUsed){hadRadio=padUsed=false;if(state==="fly"){openMenu();$("padname").textContent="Връзката с радиото се загуби. Полетът е на пауза."}}
+  if(g){
+    const sticks=Math.abs(g.y)+Math.abs(g.p)+Math.abs(g.r)>.25;
+    if(sticks||(g.radio&&!y&&!p&&!r&&!t&&(g.spring?Math.abs(g.t)>.2:g.t>-.7)))padUsed=true;
+    if(g.radio&&g.t<-.88)lowSeen=true;                 // газта е долу, дори стиковете още да не са пипани
+    if(padUsed){
+      if(g.radio&&g.spring){                           // газта се връща в средата: център = висене, нагоре расте плавно
+        hadRadio=true;rcNow=g;const v=Math.abs(g.t)<.05?0:g.t;
+        o={y:g.y,p:g.p,r:g.r,t:v,thr:v<0?cfg.hover*(1+v):cfg.hover+(1-cfg.hover)*v**1.8,cut:!g.armed,any:g.armed&&(sticks||v>.15)};
+      }else if(g.radio){
+        hadRadio=true;rcNow=g;const raw=(g.t+1)/2;
+        if(raw<.06)lowSeen=true;
+        const up=lowSeen&&raw>.1;
+        o={y:g.y,p:g.p,r:g.r,t:Math.abs(g.t)<.08?0:g.t,thr:thrCurve(raw),cut:!g.armed,any:g.armed&&(cfg.mode%3?up:g.t>-.15&&(lowSeen||sticks))};   // Лесен и DJI: средата на газта е „стой“, затова тръгват оттам
+      }else o={y:g.y,p:g.p,r:g.r,t:g.t,thr:g.t<0?cfg.hover*(1+g.t):cfg.hover+(1-cfg.hover)*g.t,any:sticks||g.t>.1};
+    }
+  }
+  if(touch.on){const L=touch.l,R=touch.r;if(L[0]||L[1]||R[0]||R[1]){
+    kThr=clamp(kThr+L[1]*dt*.6,0,1);o={y:L[0],t:L[1],r:R[0],p:R[1],thr:kThr,any:true}}}
+  return o;
+}
+for(const [id,k] of [["sl","l"],["sr","r"]]){
+  const el=$(id),dotEl=el.firstElementChild,mv=e=>{const b=el.getBoundingClientRect(),R=b.width/2;
+    let x=(e.clientX-b.left-R)/R,y=-(e.clientY-b.top-R)/R;const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;
+    touch[k]=[x,y];dotEl.style.transform=`translate(${x*R*.7}px,${-y*R*.7}px)`};
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e)};
+  el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))mv(e)};
+  el.onpointerup=el.onpointercancel=()=>{touch[k]=[0,0];dotEl.style.transform=""};
+}
+document.querySelectorAll("#tbtn button").forEach(b=>b.onclick=()=>press(b.dataset.k));
+
+/* ---------- Физика ---------- */
+/* Тяга = pow·тегло·газ^n, като n е избрано така, че при газ = hover дронът да виси */
+const thrN=()=>Math.log(cfg.pow)/-Math.log(cfg.hover);
+/* Модел на 5" freestyle дрон. D.motor е оборотът на перките (0..1), тягата расте с квадрата му.
+   PITCH_V: скорост, при която перката спира да тегли; ROTOR: съпротивление на въртящите се перки (1/с);
+   AREA: аеродинамично съпротивление по осите на корпуса (1/м): дясно, напред, нагоре при изкачване; FALL е същото при падане.
+   cfg.grav умножава всички ускорения (тегло, тяга, въздух): скоростите и висенето остават, но всичко става по-бързо. */
+const PITCH_V=58, ROTOR=.36, AREA=[.0085,.0065,.027], FALL=.007, IDLE=.035;
+const inflow=v=>v/PITCH_V*(v<0?.35:1);               // въздух през перките: при падане на празни обороти почти не носят
+const rotorOf=t=>Math.max(IDLE,Math.sqrt(clamp(t,0,1)**thrN()));
+const wash={n:[0,0,0],k:0};
+function bodyVel(){return qrot([D.q[0],-D.q[1],-D.q[2],-D.q[3]],D.v)}
+function airDrag(b){
+  const sp=len(b),k=ROTOR*D.motor;
+  return qrot(D.q,[-b[0]*(AREA[0]*sp+k),-b[1]*(AREA[1]*sp+k),-b[2]*(b[2]<0?FALL:AREA[2])*sp]);
+}
+const heading=()=>{const f=qrot(D.q,[0,1,0]);return Math.atan2(f[0],f[1])};
+/* ---------- Режим DJI ----------
+   Колони: Cine, Normal, Sport. Скорости и ускорения като на малък камера дрон. */
+const DJI={h:[6,12,16],up:[3,5,5],dn:[3,5,5],yaw:[45,90,130],a:[2.2,4.5,7],fov:48};
+const fovNow=()=>cfg.mode===3?DJI.fov:cfg.fov;
+D.gim=0;D.gimV=0;D.gimT=null;D.yr=0;D.hold=[null,null];D.rth=null;D.obst=null;
+function rthToggle(){
+  if(cfg.mode!==3){say("Return to home needs DJI mode");return}
+  if(D.rth){D.rth=null;D.hold=[null,null];say("Return to home cancelled");return}
+  if(state!=="fly"||!home)return;
+  D.rth={ph:0,t:performance.now(),z:Math.max(D.p[2],home.p[2]+30)};D.gimT=0;say("Returning to home",2500);
+}
+/* желана скорост в м/с, ъглова скорост и граница на ускорението */
+function djiWant(inp,dt){
+  const i=cfg.dji,sh=x=>Math.sign(x)*Math.abs(x)**1.4,F=[Math.sin(D.psi),Math.cos(D.psi),0],R=[F[1],-F[0],0];
+  let v,yaw=sh(inp.y)*DJI.yaw[i]*RAD,a=DJI.a[i],near=null;
+  // препятствие пред дрона: точката, в която гледа камерата, ако е на неговата височина
+  if(fwd&&performance.now()-fwd.t<350){const d=sub(fwd.pt,D.p);if(Math.abs(d[2])<2.5&&dot(d,F)>0)near=Math.hypot(d[0],d[1])}
+  if(D.rth&&performance.now()-D.rth.t>800&&Math.max(Math.abs(inp.p),Math.abs(inp.r),Math.abs(inp.t))>.35){D.rth=null;D.hold=[null,null];say("Return to home cancelled")}
+  if(D.rth){
+    const q=D.rth,d=sub(home.p,D.p),dist=Math.hypot(d[0],d[1]);v=[0,0,0];yaw=0;a=4.5;
+    if(q.ph===0){v[2]=clamp((q.z-D.p[2])*1.2,-1,5);if(Math.abs(q.z-D.p[2])<.6)q.ph=1}
+    else if(q.ph===1){
+      let e=dist>3?Math.atan2(d[0],d[1])-D.psi:0;e=Math.atan2(Math.sin(e),Math.cos(e));yaw=clamp(e*2,-1.2,1.2);
+      if(near!==null&&near<14&&dist>near){v[2]=4;q.z=D.p[2]}
+      else{const k=Math.abs(e)<.3?Math.min(10,dist*.7):0;v=[d[0]/(dist||1)*k,d[1]/(dist||1)*k,clamp((q.z-D.p[2]),-2,2)]}
+      if(dist<1)q.ph=2;
+    }else{v=[d[0]*.8,d[1]*.8,clamp(d[2]*.8,-4,2)];if(Math.abs(d[2])<.4){D.rth=null;D.hold=[null,null];say("Above the home point",2500)}}
+  }else{
+    let p=sh(inp.p),l=sh(inp.r);const m=Math.hypot(p,l);if(m>1){p/=m;l/=m}
+    let vf=p*DJI.h[i];D.obst=null;
+    if(near!==null&&i<2&&vf>0){const lim=Math.sqrt(2*DJI.a[i]*.6*Math.max(0,near-4));if(near<16)D.obst=near;if(lim<vf){vf=lim;a=Math.max(a,7)}}
+    const t=sh(inp.t);v=add(add([0,0,t*(t<0?DJI.dn[i]:DJI.up[i])],F,vf),R,l*DJI.h[i]);
+    if(v[2]<0&&gnd&&performance.now()-gnd.t<500)v[2]=Math.max(v[2],-Math.max(.5,(D.p[2]-gnd.pt[2])*.8)); // меко кацане
+    // без команда стои на място: помни точката, където е спрял
+    if(!p&&!l){if(!D.hold[0]&&Math.hypot(D.v[0],D.v[1])<.4)D.hold[0]=D.p.slice();if(D.hold[0]){v[0]+=(D.hold[0][0]-D.p[0])*1.2;v[1]+=(D.hold[0][1]-D.p[1])*1.2}}else D.hold[0]=null;
+    if(!t){if(D.hold[1]===null&&Math.abs(D.v[2])<.3)D.hold[1]=D.p[2];if(D.hold[1]!==null)v[2]+=(D.hold[1]-D.p[2])*1.5}else D.hold[1]=null;
+  }
+  D.yr+=(yaw-D.yr)*(1-Math.exp(-dt*6));return {v,yaw:D.yr,a};
+}
+/* гимбал: колелцето на DJI или Q / E; Fn и B го местят до зададен ъгъл */
+let djiBtn=[];
+function gimbal(dt){
+  if(cfg.mode!==3)return;
+  const gp=rawPad();let c=(keys.KeyE?1:0)-(keys.KeyQ?1:0);
+  if(gp&&(isCam(gp)||isDJI3(gp))){const d=gp.axes[4]||0;if(Math.abs(d)>.08)c+=d*(cfg.gimInv?-1:1)}
+  if(gp&&isCam(gp)){
+    const b=gp.buttons.map(x=>x.pressed);
+    if(b[1]&&djiBtn[1]===false)rthToggle();
+    if(b[3]&&djiBtn[3]===false)D.gimT=D.gim<-45?0:-90;
+    djiBtn=b;if(gp.hasMode)setSub(Math.round(gp.axes[5])+1);
+  }
+  if(c)D.gimT=null;
+  const want=D.gimT!==null?clamp((D.gimT-D.gim)*5,-90,90):clamp(c,-1,1)*50;
+  D.gimV+=(want-D.gimV)*(1-Math.exp(-dt*8));D.gim=clamp(D.gim+D.gimV*dt,-90,30);
+}
+function step(dt,inp){
+  let rate=[0,0,0],thr=inp.thr;                        // rate: x=нос горе, y=рол надясно, z=ляв завой
+  const vb=bodyVel(),drag=airDrag(vb);
+  let yawRate=inp.y*140*RAD;const dji=cfg.mode===3?djiWant(inp,dt):null;if(dji)yawRate=dji.yaw;
+  if(cfg.mode===2){
+    rate=[-rateOf(1,inp.p)*RAD,rateOf(0,inp.r)*RAD,-rateOf(2,inp.y)*RAD];
+    D.psi=heading();
+  }else{
+    D.psi+=yawRate*dt;
+    const f=[Math.sin(D.psi),Math.cos(D.psi),0],r=[Math.cos(D.psi),-Math.sin(D.psi),0];
+    let up;
+    if(cfg.mode===0||dji){
+      const want=dji?dji.v:add(add([0,0,inp.t*(inp.t<0?5:9)],f,inp.p*22),r,inp.r*14),amax=dji?dji.a:13;
+      let a=sub(want,D.v).map(x=>x*(dji?2.2:1.8));const al=len(a);if(al>amax)a=a.map(x=>x*amax/al);
+      up=add(add([0,0,G],a,1/cfg.grav),drag,-1);up[2]=Math.max(up[2],3);
+      const bz=qrot(D.q,[0,0,1]);{const x=inflow(vb[2]),a=Math.max(0,dot(up,bz))/(cfg.pow*G);thr=clamp((x+Math.sqrt(x*x+4*a))/2,0,1)**(2/thrN())}
+    }else{
+      const mx=Math.tan(55*RAD);up=add(add([0,0,1],f,inp.p*mx),r,inp.r*mx);
+    }
+    const qe=qmul([D.q[0],-D.q[1],-D.q[2],-D.q[3]],qLook(up,D.psi)),s=qe[0]<0?-1:1;
+    const vl=Math.hypot(qe[1],qe[2],qe[3]),ang=2*Math.atan2(vl,Math.abs(qe[0])),k=vl>1e-6?s*ang/vl*9:0;
+    rate=[qe[1]*k,qe[2]*k,qe[3]*k].map(x=>clamp(x,-9,9));
+  }
+  // перките се развъртат по-бързо, отколкото спират
+  const goal=inp.cut?0:rotorOf(thr);D.thr=inp.cut?0:thr;
+  D.motor+=(goal-D.motor)*(1-Math.exp(-dt/(goal>D.motor?.022:.025)));
+  // propwash: дронът пропада в собствената си струя
+  const fall=clamp((-vb[2]-3)/7,0,1)*clamp(1.2-Math.hypot(vb[0],vb[1])/9,0,1)*clamp(D.motor/.35,0,1);
+  wash.k=fall;const nk=Math.exp(-dt*45),ns=Math.sqrt(1-nk*nk);wash.n=wash.n.map(x=>x*nk+(Math.random()+Math.random()+Math.random()-1.5)*2*ns);
+  if(inp.cut)D.w=D.w.map(w=>w*Math.exp(-dt*.8));     // без мотори дронът продължава да се върти по инерция
+  else{
+    const shake=cfg.wash&&cfg.mode%3?fall*55*RAD:0,auth=.45+.55*clamp(D.motor/.35,0,1);
+    rate=[rate[0]+wash.n[0]*shake,rate[1]+wash.n[1]*shake,rate[2]+wash.n[2]*shake*.3];
+    D.w=D.w.map((w,i)=>{const mx=(i===2?110:420)*auth*dt;return w+clamp((rate[i]-w)*(1-Math.exp(-dt/(i===2?.04:.018))),-mx,mx)});
+  }
+  const wl=len(D.w);if(wl>1e-6)D.q=qnorm(qmul(D.q,qaxis(D.w.map(x=>x/wl),wl*dt)));
+  const lift=cfg.pow*G*D.motor*(D.motor-inflow(vb[2]))*(cfg.wash&&cfg.mode%3?1-.05*fall+.05*fall*wash.n[0]:1);
+  const acc=add(add(drag,qrot(D.q,[0,0,1]),lift),[0,0,-G]);
+  D.v=add(D.v,acc,dt*cfg.grav);D.p=add(D.p,D.v,dt);
+}
+
+/* ---------- Сблъсък с 3D модела ----------
+   След всеки кадър Google обновява map.range: разстоянието от камерата до
+   повърхността пред нея. Ползваме го само като моментен радар. */
+function probe(map,s,now){
+  const r=map.range,pose=s.pose;let out=null;
+  if(pose&&r>0&&r<4000&&r!==s.r)out={pt:add(pose.p,pose.f,r),f:pose.f,r,t:now};
+  s.r=r;return out;
+}
+function collide(now){
+  if(now<grace)return;
+  if(fwd&&now-fwd.t<250){
+    const d=sub(fwd.pt,D.p),a=dot(d,fwd.f),side=len(add(d,fwd.f,-a)),c=dot(D.v,fwd.f);
+    if(a<.6&&a>-6&&side<1.6&&c>0){ if(c>4)return crash(); D.v=add(D.v,fwd.f,-1.5*c); D.p=add(D.p,fwd.f,a-.6); }
+  }
+  if(gnd&&now-gnd.t<300){
+    const h=D.p[2]-gnd.pt[2];
+    if(h<.3){
+      if(D.v[2]<-6||Math.hypot(D.v[0],D.v[1])>7)return crash();
+      D.p[2]=gnd.pt[2]+.3;D.v=[D.v[0]*.9,D.v[1]*.9,Math.max(0,D.v[2])];
+    }
+  }
+  if(D.p[2]<CITIES[city].floor)crash();
+}
+function crash(){state="crash";crashT=performance.now();noise.hidden=false;thud();say("Crash!",1500)}
+function rewind(){
+  const back=hist.length?hist[Math.max(0,hist.length-7)]:home;if(!back)return;
+  hist=hist.slice(0,Math.max(0,hist.length-7));place([back.p[0],back.p[1],back.p[2]+4],back.psi);
+}
+function place(p,psi){
+  D.p=p.slice();D.v=[0,0,0];D.w=[0,0,0];D.psi=psi;D.q=qLook([0,0,1],psi);D.thr=cfg.hover;D.motor=rotorOf(cfg.hover);kThr=cfg.hover;
+  fwd=gnd=null;grace=performance.now()+900;noise.hidden=true;state="ready";lowSeen=false;D.rth=null;D.hold=[null,null];D.yr=0;D.obst=null;
+}
+
+/* ---------- Камера ---------- */
+function camAxes(){
+  if(cfg.mode===3){                                    // гимбалът държи хоризонта и гледа накъдето е завъртян дронът
+    const g=clamp(D.gim,-89.9,30)*RAD,f=[Math.sin(D.psi)*Math.cos(g),Math.cos(D.psi)*Math.cos(g),Math.sin(g)],r=[Math.cos(D.psi),-Math.sin(D.psi),0];
+    return {f,r,u:cross(r,f)};
+  }
+  const c=Math.cos(cfg.up*RAD),s=Math.sin(cfg.up*RAD);
+  return {f:qrot(D.q,[0,c,s]),u:qrot(D.q,[0,-s,c]),r:qrot(D.q,[1,0,0])};
+}
+let fovSet=0;
+function setCam(){
+  if(fovSet!==fovNow())M.fov=fovSet=fovNow();
+  const c=camAxes(),f=c.f,tilt=clamp(Math.acos(clamp(-f[2],-1,1))/RAD,.01,179.99);
+  const h=Math.atan2(f[0],f[1]),r0=[Math.cos(h),-Math.sin(h),0],u0=cross(r0,f);
+  const roll=Math.atan2(-dot(c.r,u0),dot(c.r,r0))/RAD,g=toGeo(D.p);
+  M.heading=(h/RAD+360)%360;M.tilt=tilt;M.roll=roll;M.cameraPosition=g;
+  seen.m.pose={p:D.p.slice(),f};
+  if(B&&cfg.belly){B.tilt=0;B.heading=(heading()/RAD+360)%360;B.roll=0;B.cameraPosition=g;seen.b.pose={p:D.p.slice(),f:[0,0,-1]}}
+  drawLight(c);
+  return c;
+}
+
+/* ---------- Светлина: цветни слоеве над картата ----------
+   Google не дава слънце или час, затова небето, топлият тон и слънцето са два малки canvas слоя, смесени с картата.
+   Цветовете са по ъгъл над хоризонта, така че следват камерата и при преобръщане. */
+const LIGHT=[null,
+  {cls:"gold",tint:[[-90,236,194,176,1],[-25,245,203,180,1],[0,255,208,174,1],[5,255,190,160,1],[25,214,166,182,1],[90,152,142,188,1]],glow:[[-90,0,0,0,0],[-10,255,130,85,0],[0,255,135,90,.17],[4,255,120,85,.21],[24,230,120,130,.1],[90,120,90,140,.22]]},
+  {cls:"grey",tint:[[-90,128,128,128,0],[-7,128,128,128,0],[-1,128,128,128,.95],[90,128,128,128,.95]],glow:[[-90,190,196,204,0],[-12,190,196,204,.04],[0,196,202,210,.34],[4,196,202,210,.42],[90,176,184,196,.5]]}];
+const SUN=[-Math.cos(4*RAD)*Math.cos(6*RAD),-Math.cos(4*RAD)*Math.sin(6*RAD),Math.sin(4*RAD)];   // малко на юг от запад, 4° над хоризонта
+let lightOn=-1;
+function drawLight(c){
+  const L=LIGHT[cfg.light],T=$("tint"),G=$("glow");
+  if(lightOn!==cfg.light){lightOn=cfg.light;$("main").className=L?L.cls:"";T.hidden=G.hidden=!L}
+  if(!L)return;
+  const h=90,w=Math.max(40,Math.round(h*W/H));if(T.width!==w)T.width=G.width=w;
+  const F=h/2/Math.tan(fovNow()/2*RAD),pitch=Math.asin(clamp(c.f[2],-1,1)),m=Math.hypot(c.r[2],c.u[2])||1,nx=c.r[2]/m,ny=-c.u[2]/m,R=Math.hypot(w,h)/2;
+  const at=(tb,e)=>{let i=1;while(i<tb.length-1&&e>tb[i][0])i++;const a=tb[i-1],b=tb[i],k=clamp((e-a[0])/(b[0]-a[0]),0,1);return a.map((v,j)=>v+(b[j]-v)*k)};
+  const fill=(x,tb)=>{const g=x.createLinearGradient(w/2-nx*R,h/2-ny*R,w/2+nx*R,h/2+ny*R);
+    for(let i=0;i<=28;i++){let e=(pitch+Math.atan((i/14-1)*R/F))/RAD;if(e>90)e=180-e;if(e<-90)e=-180-e;const q=at(tb,e);g.addColorStop(i/28,`rgba(${q[1]|0},${q[2]|0},${q[3]|0},${q[4].toFixed(3)})`)}
+    x.clearRect(0,0,w,h);x.fillStyle=g;x.fillRect(0,0,w,h)};
+  fill(T.getContext("2d"),L.tint);const x=G.getContext("2d");fill(x,L.glow);
+  const z=dot(SUN,c.f);
+  if(cfg.light===1&&z>.12){
+    const sx=w/2+dot(SUN,c.r)/z*F,sy=h/2-dot(SUN,c.u)/z*F,r=F*.8,g=x.createRadialGradient(sx,sy,0,sx,sy,r);
+    [[0,"255,226,160,1"],[.045,"255,206,120,.9"],[.12,"255,155,95,.36"],[.4,"255,120,75,.09"],[1,"255,110,50,0"]].forEach(q=>g.addColorStop(q[0],`rgba(${q[1]})`));
+    x.fillStyle=g;x.fillRect(0,0,w,h);
+  }
+}
+
+/* ---------- Екранна индикация ---------- */
+const osd=$("osd"),X=osd.getContext("2d");let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;osd.width=W*d;osd.height=H*d;X.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",()=>{resize();placeBelly()});resize();
+const font=(s,w=600)=>X.font=`${Math.min(w,700)} ${s}px "Open Sans","Sofia Sans","Segoe UI",system-ui,sans-serif`;
+function text(s,x,y,al="left",col="#fff"){X.textAlign=al;X.lineWidth=4;X.lineJoin="round";X.strokeStyle="rgba(12,20,34,.75)";X.strokeText(s,x,y);X.fillStyle=col;X.fillText(s,x,y)}
+const fmt=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,"0")}`;
+function say(s,ms=1400){msg=s;msgT=performance.now()+ms}
+const gateDir=i=>{if(GATES[i][3]!==undefined){const h=GATES[i][3]*RAD;return [Math.sin(h),Math.cos(h),0]}  // зададен курс
+  const a=gatesXYZ[Math.max(0,i-1)],b=gatesXYZ[Math.min(GATES.length-1,i+1)];
+  if(i===0)return norm([b[0]-gatesXYZ[0][0],b[1]-gatesXYZ[0][1],0]);return norm([b[0]-a[0],b[1]-a[1],0])};
+
+let armWas;
+function hud(c,now){
+  X.clearRect(0,0,W,H);
+  const F=H/2/Math.tan(fovNow()/2*RAD);
+  const proj=p=>{const d=sub(p,D.p),z=dot(d,c.f);return {x:W/2+dot(d,c.r)/z*F,y:H/2-dot(d,c.u)/z*F,z}};
+  const small=W<760;
+  if(cfg.labels){
+    font(15);const used=[];
+    for(const [n,a,b,h] of PLACES.map(x=>[...x]).sort((a,b)=>len(sub(toXYZ(a[1],a[2],a[3]),D.p))-len(sub(toXYZ(b[1],b[2],b[3]),D.p)))){
+      const P=toXYZ(a,b,h),q=proj(P),dist=len(sub(P,D.p));
+      if(q.z<15||q.x<0||q.x>W||q.y<0||q.y>H)continue;
+      const s=`${n}  ${dist<1000?Math.round(dist)+" m":(dist/1000).toFixed(1)+" km"}`,hw=X.measureText(s).width/2+6;let ty=q.y-32;
+      while(used.some(u=>Math.abs(u[0]-q.x)<u[2]+hw&&Math.abs(u[1]-ty)<20))ty-=20;
+      used.push([q.x,ty,hw]);
+      X.strokeStyle="rgba(255,255,255,.8)";X.lineWidth=2;X.beginPath();X.moveTo(q.x,q.y);X.lineTo(q.x,ty+6);X.stroke();
+      text(s,q.x,ty,"center");
+    }
+  }
+  if(race&&race.i<GATES.length){
+    for(let j=Math.min(race.i+1,GATES.length-1);j>=race.i;j--){
+      const C=gatesXYZ[j],n=gateDir(j),r=[n[1],-n[0],0];
+      X.beginPath();let ok=true;
+      for(let a=0;a<=32;a++){const t=a/32*2*Math.PI,q=proj([C[0]+r[0]*Math.cos(t)*GATE_R,C[1]+r[1]*Math.cos(t)*GATE_R,C[2]+Math.sin(t)*GATE_R]);
+        if(q.z<.5){ok=false;break}a?X.lineTo(q.x,q.y):X.moveTo(q.x,q.y)}
+      if(ok){const cur=j===race.i;X.lineWidth=cur?9:4;X.strokeStyle="rgba(12,20,34,.6)";X.stroke();X.lineWidth=cur?6:2;X.strokeStyle=cur?"#ffd34d":"rgba(255,255,255,.7)";X.stroke()}
+    }
+    const q=proj(gatesXYZ[race.i]),off=q.z<1||q.x<30||q.x>W-30||q.y<30||q.y>H-30,dist=len(sub(gatesXYZ[race.i],D.p));
+    font(18,800);
+    if(off){
+      let dx=q.x-W/2,dy=q.y-H/2;if(q.z<0){dx=-dx;dy=-dy}const a=Math.atan2(dy,dx),R=Math.min(W,H)*.34,x=W/2+Math.cos(a)*R,y=H/2+Math.sin(a)*R;
+      X.save();X.translate(x,y);X.rotate(a);X.beginPath();X.moveTo(20,0);X.lineTo(-12,-14);X.lineTo(-12,14);X.closePath();X.fillStyle="#ffd34d";X.strokeStyle="#14213a";X.lineWidth=3;X.stroke();X.fill();X.restore();
+      text(Math.round(dist)+" m",x,y+36,"center","#ffd34d");
+    }else text(Math.round(dist)+" m",q.x,q.y-F*GATE_R/q.z-14,"center","#ffd34d");
+  }
+  overlay(now,c,false);
+  {const a=(rcNow||padSeen)?.armed;if(a&&armWas===false)say("ARMED",900);else if(!a&&msg==="ARMED")msgT=0;armWas=a}
+  if(state==="ready"){
+    const g=rcNow||padSeen,rad=g&&(g.radio||g.spring),hold=cfg.mode%3===0;
+    font(small?22:30,800);text(touch.on||(g&&!rad)?"Move a stick to take off":!rad?"Press W or an arrow key to take off":!g.armed?"DISARMED":g.spring?"Move a stick to take off":
+      hold?"Raise throttle to the middle to take off":lowSeen?"Raise throttle to take off":"Lower throttle fully, then raise it",W/2,H*.76,"center",rad&&!touch.on&&!g.armed?"#ff8a70":"#fff");
+    if(rad){font(small?14:17);text(`Radio: ${g.id.replace(/\s*\(.*$/,"")}   throttle ${Math.round((g.t+1)*50)}%`,W/2,H*.76+28,"center")}
+  }
+  if(state==="fly"&&cfg.mode===3&&D.obst!==null&&now>=msgT){font(small?20:26,800);text(`Obstacle: ${Math.round(D.obst)} m`,W/2,H*.24,"center","#ff8a70")}
+  if(state==="fly"&&rcNow&&!rcNow.armed){font(small?22:30,800);text("DISARMED",W/2,H*.76,"center","#ff8a70")}
+  if(now<msgT){font(small?26:36,800);text(msg,W/2,H*.32,"center",state==="crash"?"#ff8a70":"#ffd34d")}
+}
+/* ---------- OSD елементи по решетка, знак по знак ---------- */
+const HN={speed:"Скорост",alt:"Височина",thr:"Газ",timer:"Време",mode:"Режим",home:"Посока към старта",compass:"Компас",race:"Състезание",cross:"Мерник",horizon:"Линия на хоризонта",sticks:"Стикове",belly:"Камера надолу"};
+let sheet=null,ownSheet=null,hudEdit=false,hudSel=null;const hudRects={};
+const cellH=()=>Math.max(17,Math.min(H/20,W/53*1.5))*cfg.hud.size;
+/* собствен набор знаци по кодовете на Betaflight, 48x72 на знак */
+function buildSheet(){
+  const w=48,h=72,cv=document.createElement("canvas");cv.width=w;cv.height=h*256;const c=cv.getContext("2d");c.lineJoin=c.lineCap="round";
+  const at=(k,f)=>{c.save();c.translate(w/2,k*h+h/2);c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();f();c.restore()};
+  const tx=(t,px,y)=>{c.font=`700 ${px}px "Open Sans",Arial,sans-serif`;c.textAlign="center";c.textBaseline="alphabetic";const m=c.measureText(t).width,k=Math.min(1,(w-6)/m);c.save();c.scale(k,1);c.lineWidth=px>34?8:6;c.strokeStyle="#000";c.strokeText(t,0,y);c.fillStyle="#fff";c.fillText(t,0,y);c.restore()};
+  const pa=(d,fill)=>{const q=new Path2D(d);c.strokeStyle="#000";c.lineWidth=fill?7:11;c.stroke(q);if(fill){c.fillStyle="#fff";c.fill(q)}else{c.strokeStyle="#fff";c.lineWidth=5;c.stroke(q)}};
+  for(let k=33;k<96;k++)at(k,()=>tx(String.fromCharCode(k),50,18));
+  at(0x0C,()=>tx("m",32,18));at(0x9E,()=>{tx("km",23,-3);tx("h",23,19)});at(0x04,()=>tx("THR",24,16));at(0x7F,()=>tx("ALT",24,16));at(0x9C,()=>tx("FLY",24,16));
+  at(0x70,()=>{pa("M-15 13A19 19 0 1 1 15 13");pa("M0 4L9 -9")});at(0x11,()=>pa("M-18 2L0 -17L18 2H12V17H-12V2Z",true));
+  for(let k=0;k<16;k++)at(0x60+k,()=>{c.rotate((180-k*22.5)*RAD);pa("M0 -20L15 1H6V19H-6V1H-15Z",true)});
+  [["N",0x18],["S",0x19],["E",0x1A],["W",0x1B]].forEach(([t,k])=>at(k,()=>tx(t,46,17)));
+  at(0x1C,()=>pa("M0 -13V13"));at(0x1D,()=>pa("M0 -5V7"));
+  
+  return {img:cv,w,h};
+}
+sheet=buildSheet();document.fonts?.load('700 40px "Open Sans"').then(()=>{sheet=buildSheet()}).catch(()=>{});
+function useImage(src,ok,no){const im=new Image();im.onload=()=>{
+    const hd=im.height===9216&&im.width%24===0&&im.width<=96,sd=im.height===13824&&im.width%36===0&&im.width<=144;
+    if(!hd&&!sd)return no("Това не е шрифт за очила. Трябва PNG с 256 реда: 24×36 (font_btfl_hd.png) или 36×54 (font_btfl.png) на знак.");
+    const w=hd?24:36,h=hd?36:54,cv=document.createElement("canvas");cv.width=w;cv.height=h*256;cv.getContext("2d").drawImage(im,0,0);
+    ownSheet={img:cv,w,h};ok(cv)};im.onerror=()=>no("Файлът не можа да се отвори като PNG.");im.src=src}
+{const f=store.get("font",null);if(f)useImage(f,()=>{},()=>store.del("font"))}
+function rectOf(k,w,h){
+  const o=cfg.hud.it[k];let x=o.x/53*W-o.a*w/2,y=o.y/20*H;
+  x=clamp(x,2,Math.max(2,W-w-2));y=clamp(y,2,Math.max(2,H-h-2));
+  if(x<170&&y+h>H-34)y=Math.max(2,H-34-h);             // логото на Google остава видимо
+  return hudRects[k]=[x,y,w,h];
+}
+function glyphs(k,lines){
+  const h=cellH(),w=h/1.5,n=Math.max(...lines.map(l=>l.length)),a=cfg.hud.it[k].a,f=cfg.hud.font===1&&ownSheet||sheet;
+  const [x,y]=rectOf(k,n*w,h*lines.length);
+  lines.forEach((l,j)=>l.forEach((g,i)=>{if(g!==32)X.drawImage(f.img,0,g*f.h,f.w,f.h,x+(n-l.length)*w*a/2+i*w,y+j*h,w,h)}));
+}
+const osdS=(...a)=>a.flatMap(v=>typeof v==="string"?[...v.toUpperCase()].map(c=>c.charCodeAt(0)):[v]);
+const osdT=(t,d)=>`${String(Math.floor(t/60)).padStart(2,"0")}:${d?(t%60).toFixed(1).padStart(4,"0"):String(Math.floor(t%60)).padStart(2,"0")}`;
+const BAR=[0x1B,0x1D,0x1C,0x1D,0x18,0x1D,0x1C,0x1D,0x1A,0x1D,0x1C,0x1D,0x19,0x1D,0x1C,0x1D];
+/* Мерник, размери в пиксели на аналоговото OSD (18 на ред). hd: ъгълчета и точка като в HD шрифтовете;
+   sd: пикселите на стария аналогов мерник [x,y,ширина,височина]; font: знаците от заредения шрифт. */
+const BFX=[[-1,-6,2,1],[-1,-3,2,1],[-2,-2,1,1],[1,-2,1,1],[-3,-1,1,2],[2,-1,1,2],[-2,1,1,1],[1,1,1,1],[-1,2,2,1],[-1,5,2,1],[-6,-1,1,2],[-9,-1,1,2],[5,-1,1,2],[8,-1,1,2]];
+const CH=[["hd","Betaflight HD"],["sd","Betaflight SD"],["dot","Точка"],["cross","Кръст"],["font","От шрифта"]],CHC=["#ffffff","#ffd34d","#4dff6a","#ff4d4d","#4de1ff"];
+function crosshair(c,x,y,u){
+  const o=cfg.hud.ch,own=cfg.hud.font===1&&ownSheet;let st=o.style;if(st==="font"&&!own)st="hd";
+  if(st==="font"){const w=12*u,h=18*u;[0x72,0x73,0x74].forEach((g,i)=>c.drawImage(own.img,0,g*own.h,own.w,own.h,x+(i-1.5)*w,y-h/2,w,h));return}
+  if(st==="sd"){
+    const b=Math.max(1,u*.6);
+    c.fillStyle="#000";for(const [a,d,w,h] of BFX)c.fillRect(x+a*u-b,y+d*u-b,w*u+2*b,h*u+2*b);
+    c.fillStyle=o.color;for(const [a,d,w,h] of BFX)c.fillRect(x+a*u,y+d*u,w*u,h*u);return;
+  }
+  const q=new Path2D(),w=Math.max(1.4,u*.75),b=Math.max(1,u*.4);
+  if(st==="hd")for(const a of [-1,1])for(const d of [-1,1]){q.moveTo(x+a*8.6*u,y+d*6*u);q.lineTo(x+a*6.1*u,y+d*6*u);q.lineTo(x+a*3.8*u,y+d*3.7*u)}
+  if(st==="cross")for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]]){q.moveTo(x+a*2.4*u,y+d*2.4*u);q.lineTo(x+a*7*u,y+d*7*u)}
+  c.save();c.lineCap="round";c.lineJoin="round";
+  c.strokeStyle="#000";c.lineWidth=w+2*b;c.stroke(q);c.strokeStyle=o.color;c.lineWidth=w;c.stroke(q);
+  if(st!=="cross"){const R=Math.max(1.5,u*(st==="dot"?1.2:.95));for(const [k,col] of [[b,"#000"],[0,st==="hd"&&o.color==="#ffffff"?"#2dff3c":o.color]]){c.fillStyle=col;c.beginPath();c.arc(x,y,R+k,0,7);c.fill()}}
+  c.restore();
+}
+function overlay(now,c,edit){
+  const it=cfg.hud.it,on=k=>it[k].on,demo=edit&&!home;for(const k in hudRects)if(k!=="belly")delete hudRects[k];
+  const kmh=demo?87:Math.round(len(D.v)*3.6),hd=demo?0:(Math.round(heading()/RAD)+360)%360;
+  if(on("horizon")&&c){
+    // истинският хоризонт: точките на безкрайност във височината на камерата
+    const F=H/2/Math.tan(fovNow()/2*RAD),n=[dot([0,0,1],c.r),dot([0,0,1],c.u),dot([0,0,1],c.f)],m=Math.hypot(n[0],n[1]);
+    if(m>.02){const d=-n[2]*F/m,ux=n[0]/m,uy=n[1]/m,L=Math.min(W,H)*.32,g=L*.28,px=W/2+ux*d,py=H/2-uy*d;
+      for(const [col,lw] of [["#000",6],["#fff",2.5]]){X.strokeStyle=col;X.lineWidth=lw;X.beginPath();for(const q of [-1,1]){X.moveTo(px+uy*g*q,py+ux*g*q);X.lineTo(px+uy*L*q,py+ux*L*q)}X.stroke()}}
+  }
+  if(on("cross")){const h=cfg.hud.ch,x=W/2+h.x*W,y=H/2+h.y*H,u=cellH()/18*h.size;crosshair(X,x,y,u);if(edit)hudRects.cross=[x-11*u,y-8*u,22*u,16*u]}
+  if(on("speed"))glyphs("speed",[osdS(0x70,String(kmh).padStart(3),0x9E)]);
+  if(on("alt")){const a=demo?24.6:gnd&&now-gnd.t<1000?D.p[2]-gnd.pt[2]:D.p[2];glyphs("alt",[osdS(0x7F,(a<100?a.toFixed(1):String(Math.round(a))).padStart(5),0x0C)])}
+  if(on("thr"))glyphs("thr",[osdS(0x04,String(demo?31:Math.round(D.thr*100)).padStart(3))]);
+  if(on("timer"))glyphs("timer",[osdS(0x9C,osdT(demo?83:flightT))]);
+  if(on("mode"))glyphs("mode",cfg.mode===3?[osdS(D.rth?"RTH":["CINE","NORM","SPRT"][cfg.dji]),osdS("GMB "+Math.round(D.gim))]:[osdS(["EASY","ANGL","ACRO"][cfg.mode])]);
+  if(on("compass")){const i=Math.round(hd/22.5)%16;glyphs("compass",[Array.from({length:9},(_,j)=>BAR[(i+j)%16])])}
+  if(on("home")&&(home||edit)){
+    let dist=140,g=9;if(home){const d=sub(home.p,D.p);dist=Math.hypot(d[0],d[1]);const th=(Math.atan2(d[0],d[1])-heading())/RAD;g=((Math.round((180-th)/22.5)%16)+16)%16}
+    glyphs("home",[osdS(0x60+g," ",0x11,String(Math.round(dist)),0x0C)]);
+  }
+  if(on("race")&&(race||edit)){const b=demo?72.4:store.get(bestKey(),null),l=[osdS(race?`${Math.min(race.i,GATES.length)}/${GATES.length} ${osdT(race.t,1)}`:"3/10 00:24.8")];if(b)l.push(osdS("BEST "+osdT(b,1)));glyphs("race",l)}
+  if(on("sticks")&&(edit||(rcNow&&!touch.on))){const S=38*cfg.hud.size*(W<760?.75:1),[x,y]=rectOf("sticks",4*S+18,2*S),q=rcNow||{y:0,t:-.4,r:.2,p:.3};stickBox(X,x+S,y+S,S,q.y,q.t);stickBox(X,x+3*S+18,y+S,S,q.r,q.p)}
+}
+function placeBelly(){
+  const b=$("belly"),w=(W<760?130:230)*cfg.hud.bsize,[x,y]=rectOf("belly",w,w*.74);
+  b.style.left=x+"px";b.style.top=y+"px";b.style.width=w+"px";b.style.height=w*.74+"px";
+}
+placeBelly();
+/* редактор */
+function hudOpen(){
+  hudEdit=true;hudSel=null;$("menu").hidden=true;$("hedit").hidden=false;drawHud();
+}
+function hudClose(){hudEdit=false;save();$("hedit").hidden=true;$("menu").hidden=false;$("belly").hidden=true;$("cBelly").checked=cfg.belly;$("cSticks").checked=cfg.hud.it.sticks.on;X.clearRect(0,0,W,H)}
+function hudTick(now){
+  X.clearRect(0,0,W,H);overlay(now,home?camAxes():{r:[1,0,0],u:[0,-.1,.995],f:[0,.995,.1]},true);
+  $("belly").hidden=!cfg.belly;if(cfg.belly)placeBelly();else delete hudRects.belly;
+  X.lineWidth=1.5;for(const k in hudRects){const [x,y,w,h]=hudRects[k];X.strokeStyle=k===hudSel?"#ffd34d":"rgba(255,255,255,.55)";X.setLineDash(k===hudSel?[]:[5,4]);X.strokeRect(x-2,y-2,w+4,h+4)}X.setLineDash([]);
+}
+function drawHud(){
+  const h=cfg.hud;$("sHs").value=Math.round(h.size*100);$("vHs").textContent=Math.round(h.size*100)+"%";$("sBs").value=Math.round(h.bsize*100);$("vBs").textContent=Math.round(h.bsize*100)+"%";
+  const el=$("hlist");el.textContent="";
+  const add=(n,v,set)=>{const l=document.createElement("label"),i=document.createElement("input");l.className="row";i.type="checkbox";i.checked=v;i.onchange=()=>{set(i.checked);save()};l.append(i," "+n);el.append(l)};
+  for(const k in HN)k==="belly"?add(HN[k],cfg.belly,v=>{cfg.belly=v}):add(HN[k],h.it[k].on,v=>{h.it[k].on=v});
+  add("Имена на местата",cfg.labels,v=>{cfg.labels=v});
+  drawCross();
+  seg("hfont",["DJI стил",ownSheet?"Мой шрифт":"Зареди шрифт…"].concat(ownSheet?["Друг файл…"]:[]),h.font===1&&ownSheet?1:0,i=>{if(i===0||(i===1&&ownSheet)){h.font=i;save();drawHud()}else $("hfile").click()});
+}
+$("hmin").onclick=()=>{$("hmin").textContent=$("hpanel").classList.toggle("min")?"Покажи панела":"Скрий панела"};
+function drawCross(){
+  const o=cfg.hud.ch,own=cfg.hud.font===1&&ownSheet;if(o.style==="font"&&!own)o.style="hd";const list=own?CH:CH.slice(0,4);
+  seg("chst",list.map(a=>a[1]),list.findIndex(a=>a[0]===o.style),i=>{o.style=list[i][0];o.picked=true;save();drawCross()});
+  seg("chcol",CHC.map(()=>""),CHC.indexOf(o.color),i=>{o.color=CHC[i];save();drawCross()});
+  [...$("chcol").children].forEach((b,i)=>{b.style.background=b.style.borderColor=CHC[i];b.setAttribute("aria-label",["Бял","Жълт","Зелен","Червен","Син"][i])});
+  $("sCh").value=Math.round(o.size*100);$("vCh").textContent=Math.round(o.size*100)+"%";
+  const c=$("chv").getContext("2d");c.clearRect(0,0,168,168);crosshair(c,84,84,Math.min(7,4*o.size));
+}
+$("sCh").oninput=()=>{cfg.hud.ch.size=$("sCh").value/100;save();drawCross()};
+$("hopen").onclick=hudOpen;$("hdone").onclick=hudClose;
+$("hreset").onclick=()=>{const f=cfg.hud.font;cfg.hud=HDEF();cfg.hud.font=f;cfg.belly=false;cfg.labels=true;save();drawHud()};
+$("sHs").oninput=()=>{cfg.hud.size=$("sHs").value/100;save();$("vHs").textContent=$("sHs").value+"%"};
+$("sBs").oninput=()=>{cfg.hud.bsize=$("sBs").value/100;save();$("vBs").textContent=$("sBs").value+"%"};
+const FONTHINT='Имаш любим шрифт за очилата? Зареди неговия PNG от SD картата: <b>font_btfl_hd.png</b> или Walksnail файл с „_24“ или „_36“. Безплатни шрифтове има при <a href="https://sites.google.com/view/sneaky-fpv/home" target="_blank" rel="noopener">SNEAKY_FPV</a>.';
+$("hfmsg").innerHTML=FONTHINT;
+$("hfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);
+  useImage(u,cv=>{URL.revokeObjectURL(u);cfg.hud.font=1;cfg.hud.ch.style="font";save();store.set("font",cv.toDataURL());$("hfmsg").textContent="Зареден: "+f.name;drawHud()},m=>{URL.revokeObjectURL(u);$("hfmsg").textContent=m})};
+function moveTo(k,px,py){if(k==="cross"){const [,,w,h]=hudRects.cross,o=cfg.hud.ch,sn=v=>Math.abs(v)<.015?0:v;o.x=sn(clamp((px+w/2)/W-.5,-.48,.48));o.y=sn(clamp((py+h/2)/H-.5,-.48,.48));return}
+  const o=cfg.hud.it[k],[,,w]=hudRects[k],cx=(px+w/2)/W;o.a=cx<.36?0:cx>.64?2:1;o.x=Math.round(clamp((px+o.a*w/2)/W*53,0,53)*2)/2;o.y=Math.round(clamp(py/H*20,0,20)*2)/2}
+{let g=null;const el=$("hedit");
+  el.onpointerdown=e=>{if(e.target!==el)return;e.preventDefault();document.activeElement?.blur();const k=Object.keys(hudRects).reverse().find(k=>{const [x,y,w,h]=hudRects[k];return e.clientX>x-8&&e.clientX<x+w+8&&e.clientY>y-8&&e.clientY<y+h+8});hudSel=k||null;if(k){g=[e.clientX-hudRects[k][0],e.clientY-hudRects[k][1]];el.setPointerCapture(e.pointerId);el.style.cursor="grabbing";el.classList.add("drag")}};
+  el.onpointermove=e=>{if(g&&hudSel&&hudRects[hudSel])moveTo(hudSel,e.clientX-g[0],e.clientY-g[1])};
+  el.onpointerup=el.onpointercancel=()=>{if(g)save();g=null;el.style.cursor="";el.classList.remove("drag")};
+}
+function hudKey(e){
+  if(e.code==="Escape"){hudClose();return}
+  const d={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.code];
+  if(d&&hudSel&&e.target.type!=="range"){if(hudSel==="cross"){const o=cfg.hud.ch;o.x=clamp(+(o.x+d[0]*.01).toFixed(4),-.48,.48);o.y=clamp(+(o.y+d[1]*.01).toFixed(4),-.48,.48);e.preventDefault();save();return}const o=cfg.hud.it[hudSel];o.x=clamp(o.x+d[0],0,53);o.y=clamp(o.y+d[1],0,20);e.preventDefault();save()}
+}
+function stickBox(c,x,y,S,a,b){c.fillStyle="rgba(12,20,34,.45)";c.fillRect(x-S,y-S,2*S,2*S);c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=2;c.strokeRect(x-S,y-S,2*S,2*S);
+  c.lineWidth=1;c.beginPath();c.moveTo(x-S,y);c.lineTo(x+S,y);c.moveTo(x,y-S);c.lineTo(x,y+S);c.stroke();c.fillStyle="#ffd34d";c.beginPath();c.arc(x+a*S*.88,y-b*S*.88,S*.15+2,0,7);c.fill()}
+const noise=$("noise"),NX=noise.getContext("2d");
+function drawNoise(){const im=NX.createImageData(160,90);for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=95}NX.putImageData(im,0,0)}
+
+/* ---------- Звук ---------- */
+let AC=null,snd=null,master=null;
+const setVol=()=>{if(master)master.gain.setTargetAtTime(cfg.sound?(cfg.vol/70)**2:0,AC.currentTime,.02)};
+function audio(){
+  if(AC){AC.resume();return}
+  try{AC=new AudioContext()}catch{return}
+  master=AC.createGain();master.gain.value=0;const cp=AC.createDynamicsCompressor();cp.threshold.value=-8;cp.ratio.value=12;master.connect(cp).connect(AC.destination);setVol();
+  const out=AC.createGain();out.gain.value=0;const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1800;
+  const os=[1,1.013,.988,1.021].map(k=>{const o=AC.createOscillator();o.type="sawtooth";const g=AC.createGain();g.gain.value=.25;o.connect(g).connect(lp);o.start();return [o,k]});
+  lp.connect(out).connect(master);snd={out,lp,os};
+}
+function motorSound(){
+  if(!snd)return;const on=cfg.sound&&(state==="fly"||state==="ready"),t=AC.currentTime,m=D.motor,sp=len(D.w);
+  snd.out.gain.setTargetAtTime(on?.035+.09*m:0,t,.04);snd.lp.frequency.setTargetAtTime(900+3200*m,t,.05);
+  snd.os.forEach(([o,k],i)=>o.frequency.setTargetAtTime((90+330*m+(i%2?1:-1)*sp*4)*k,t,.03));
+}
+function thud(){if(!AC||!cfg.sound)return;const n=AC.sampleRate*.35,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;
+  const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.4;s.buffer=b;s.connect(g).connect(master);s.start()}
+
+/* ---------- Главен цикъл ---------- */
+let last=0,noiseT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  motorSound();
+  if(state==="menu"||state==="load"||!M){if(hudEdit)hudTick(now);else if(!$("rc").hidden)rcTick();return}
+  if(seen.m.pose){fwd=probe(M,seen.m,now)||fwd}
+  if(B&&cfg.belly&&seen.b.pose){const g=probe(B,seen.b,now);if(g)gnd=g;else if(gnd&&Math.hypot(D.v[0],D.v[1])<.05)gnd.t=now}
+  const inp=readInput(dt);gimbal(dt);
+  if(state==="ready"&&inp.any&&now>grace-600)state="fly";
+  if(state==="fly"){
+    const from=D.p.slice(),n=Math.max(1,Math.ceil(dt/.002));
+    for(let i=0;i<n;i++)step(dt/n,inp);
+    flightT+=dt;collide(now);
+    if(state==="fly"){
+      if(now-histT>500){histT=now;hist.push({p:D.p.slice(),psi:heading()});if(hist.length>120)hist.shift()}
+      if(race)raceStep(from,dt);
+    }
+  }else if(state==="crash"){if(race&&race.i>0)race.t+=dt;if(now-noiseT>110){noiseT=now;drawNoise()}if(now-crashT>1300)rewind()}
+  hud(setCam(),now);
+}
+function raceStep(a,dt){
+  if(race.i>0)race.t+=dt;
+  if(race.i>=GATES.length)return;
+  const C=gatesXYZ[race.i],n=gateDir(race.i),d0=dot(sub(a,C),n),d1=dot(sub(D.p,C),n);
+  if(d0*d1<=0&&d0!==d1){
+    const hit=add(a,sub(D.p,a),d0/(d0-d1));
+    if(len(sub(hit,C))<GATE_R){
+      race.i++;beep(race.i);
+      if(race.i===GATES.length){
+        const best=store.get(bestKey(),null),rec=!best||race.t<best;if(rec)store.set(bestKey(),race.t);
+        say(`${rec?"New record":"Finish"}: ${fmt(race.t)}`,6000);race.done=true;const t=race.t;race=null;flightT=t;
+      }else say(race.i===1?"Go!":`Gate ${race.i}`);
+    }
+  }
+}
+function beep(i){if(!AC||!cfg.sound)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=600+i*50;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(master);o.start();o.stop(t+.26)}
+
+/* ---------- Google Maps ---------- */
+let mapsReady=null;
+const FILE=location.protocol==="file:";
+function loadGoogle(key){
+  return mapsReady||=new Promise((ok,no)=>{
+    window.gm_authFailure=()=>{no(new Error("auth"));fail("auth")};
+    window.__pfpv=()=>ok();
+    const s=document.createElement("script");
+    s.src="https://maps.googleapis.com/maps/api/js?"+new URLSearchParams({key,v:"weekly",libraries:"maps3d",loading:"async",callback:"__pfpv",language:"bg"});
+    s.onerror=()=>no(new Error("net"));document.head.append(s);
+  });
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let failed=false;
+function fail(kind){
+  if(failed)return;failed=true;
+  const e=$("err"),b=document.createElement("button");e.textContent="";
+  const lines={auth:["Google отказа ключа. Провери дали е копиран целият, дали Maps JavaScript API е включен и дали няма ограничение по сайт."],
+    net:["Google Maps не се зареди. Провери интернет връзката и дали блокер на реклами не спира maps.googleapis.com."],
+    gl:["3D картата не тръгна. Включи хардуерното ускорение в настройките на браузъра и опитай пак."]}[kind]||["Нещо се обърка: "+kind];
+  if(kind==="auth"&&FILE)lines.push("Ако ключът е верен, отвори файла през локален сървър: в папката му пусни python -m http.server 8000 и отиди на http://localhost:8000/plovdiv-fpv.html");
+  for(const l of lines){const p=document.createElement("p");p.textContent=l;e.append(p)}
+  b.textContent="Опитай пак";b.onclick=()=>{store.del("key");location.reload()};e.append(b);e.hidden=false;
+  $("free").disabled=$("race").disabled=true;$("load").hidden=true;$("belly").hidden=true;
+  state="menu";$("menu").hidden=false;$("menu").classList.remove("over");$("gor").hidden=true;$("keybox").hidden=true;
+}
+async function boot(){
+  const {Map3DElement}=await google.maps.importLibrary("maps3d");
+  M=new Map3DElement({mode:"SATELLITE",defaultUIHidden:true});M.fov=fovSet=fovNow();
+  M.addEventListener("gmp-error",()=>fail("gl"));
+  const s=SPAWNS[cfg.spawn];M.heading=s.hdg;M.tilt=75;M.cameraPosition={lat:s.lat,lng:s.lng,altitude:s.alt+40};
+  $("main").prepend(M);
+}
+async function setBelly(){
+  if(cfg.belly&&!B&&M){
+    const {Map3DElement}=await google.maps.importLibrary("maps3d");
+    B=new Map3DElement({mode:"SATELLITE",defaultUIHidden:true,qualityMode:"PERFORMANCE",maxMemoryMegabytes:256});
+    B.fov=60;B.tilt=0;B.cameraPosition=toGeo(D.p);$("belly").append(B);
+  }
+  placeBelly();$("belly").hidden=!cfg.belly||!B; if(!cfg.belly)gnd=null;
+}
+/* чака картата да дорисува, но не повече от max */
+function settled(max){return new Promise(r=>{const t=setTimeout(done,max);function h(e){if(e.isSteady)done()}function done(){clearTimeout(t);M.removeEventListener("gmp-steadychange",h);r()}setTimeout(()=>{M.isSteady===true?done():M.addEventListener("gmp-steadychange",h)},900)})}
+async function spawn(i){
+  const s=SPAWNS[i];state="load";$("load").hidden=false;$("load").textContent="Зареждам "+s.n+"…";
+  const go=()=>M.flyCameraTo({endCamera:{cameraPosition:{lat:s.lat,lng:s.lng,altitude:s.h},altitudeMode:"RELATIVE_TO_MESH",heading:s.hdg,tilt:80,roll:0,fov:fovNow()},durationMillis:0});
+  let alt=s.alt;
+  try{await go();await settled(9000);await go();await sleep(500);const a=M.cameraPosition?.altitude;if(a>s.alt-45&&a<s.alt+60)alt=a;M.stopCameraAnimation?.()}catch(e){console.warn("spawn",e)}
+  if(failed)return;
+  home={p:toXYZ(s.lat,s.lng,alt),psi:s.hdg*RAD};
+  hist=[];place(home.p,home.psi);await setBelly();$("load").hidden=true;
+}
+function goHome(){if(!home)return;hist=[];place(home.p,home.psi);flightT=0;if(race)race={i:0,t:0}}
+
+/* ---------- Меню ---------- */
+function openMenu(){if(cfg.city!==city){cfg.city=city;cfg.spawn=0}resumeTo=state==="fly"?"fly":"ready";state="menu";$("menu").hidden=false;$("menu").classList.add("over");$("keybox").hidden=true;$("gor").hidden=false;noise.hidden=true;$("belly").hidden=true;drawMenu()}
+function resume(){$("menu").hidden=true;M.fov=fovSet=fovNow();setBelly();fwd=null;grace=performance.now()+600;state=resumeTo;if(touch.on)showTouch()}
+function showTouch(){for(const i of ["sl","sr","tbtn"])$(i).hidden=false}
+async function start(isRace){
+  if(failed)return;
+  const key=$("key").value.trim();
+  if(!M&&!key){$("key").focus();$("err").textContent="Първо постави Google Maps ключ.";$("err").hidden=false;return}
+  $("err").hidden=true;audio();
+  if(matchMedia("(pointer:coarse)").matches){touch.on=true;showTouch()}
+  if(isRace)cfg.spawn=CITIES[cfg.city].raceFrom||0;save();useCity(cfg.city);
+  $("menu").hidden=true;$("load").hidden=false;$("load").textContent="Свързвам се с Google Maps…";state="load";
+  try{
+    if(!M){await loadGoogle(key);await boot();$("remember").checked?store.set("key",key):store.del("key")}
+    M.fov=fovSet=fovNow();race=isRace?{i:0,t:0}:null;flightT=0;await spawn(cfg.spawn);
+    if(isRace&&!failed)say("Fly through the yellow gates",3000);
+  }catch(e){fail(e.message)}
+}
+$("cont").onclick=()=>resume();$("free").onclick=()=>start(false);$("race").onclick=()=>start(true);
+$("key").value=store.get("key","");
+$("key").onkeydown=e=>{if(e.key==="Enter")start(false)};
+function seg(id,names,cur,pick){const el=$(id);el.textContent="";names.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",i===cur);b.onclick=()=>pick(i);el.append(b)})}
+CITIES.map((c,i)=>[c.n,i]).sort((a,b)=>a[0].localeCompare(b[0],"bg")).forEach(([n,i])=>$("cities").add(new Option(n,i)));
+$("cities").onchange=e=>{cfg.city=+e.target.value;cfg.spawn=0;save();drawMenu()};
+function drawMenu(){
+  const c=CITIES[cfg.city];$("ttl").textContent=c.n+" FPV";$("race").textContent=c.race;drawArt(c.art??cfg.city);
+  $("cities").value=cfg.city;
+  seg("spawns",c.spawns.map(s=>s.n),cfg.spawn,i=>{cfg.spawn=i;save();drawMenu()});
+  seg("modes",MODES.map(m=>m[0]),cfg.mode,i=>setMode(i));
+  $("subs").hidden=cfg.mode!==3;seg("subs",["Cine","Normal","Sport"],cfg.dji,i=>setSub(i));
+  $("modehint").textContent=MODES[cfg.mode][1];
+  seg("lights",["Ден","Златен час","Облачно"],cfg.light,i=>{cfg.light=i;save();drawMenu();if(M)setCam()});
+}
+for(const [s,v,k,u] of [["sUp","vUp","up","°"],["sFov","vFov","fov","°"]]){
+  const f=()=>{$(v).textContent=cfg[k]+u};$(s).value=cfg[k];f();$(s).oninput=()=>{cfg[k]=+$(s).value;f();save()}}
+function drawSound(){$("cSound").checked=cfg.sound;$("sVol").value=cfg.vol;$("sVol").disabled=!cfg.sound;$("vVol").textContent=cfg.vol+"%"}
+drawSound();
+$("cSound").onchange=e=>{cfg.sound=e.target.checked;save();drawSound();audio();setVol();beep(1)};
+$("sVol").oninput=()=>{cfg.vol=+$("sVol").value;save();drawSound();audio();setVol()};
+$("sVol").onchange=()=>beep(1);                       // проба на новата сила
+$("cBelly").checked=cfg.belly;$("cBelly").onchange=e=>{cfg.belly=e.target.checked;save()};
+$("menu").addEventListener("click",e=>{if(e.target===$("menu")&&M&&!failed)resume()});
+
+/* ---------- Настройка на радиото ---------- */
+let wz=null,learn=null;                               // wz: стъпка на калибрирането, learn: ключ, който се записва
+const ORDER=[["t","Вдигни газта докрай нагоре","После я остави където е."],["y","Yaw докрай надясно","Стикът за завъртане. После го пусни."],
+  ["p","Pitch докрай напред","Стикът за наклон напред. После го пусни."],["r","Roll докрай надясно","Стикът за наклон настрани. После го пусни."]];
+const SW=[["arm","Arm","включва моторите"],["mode","Режим","Лесен / Angle / Acro"],["reset","Връщане","преди последния удар"],["home","Към старта","начална точка"]];
+$("rcopen").onclick=()=>{hidLook();$("rc").hidden=false;wz=null;learn=null;drawStep();drawSwitches();drawRates()};
+function rcClose(){$("rc").hidden=true;wz=learn=null;save()}
+$("rcclose").onclick=rcClose;
+$("cSpring").onchange=e=>{const g=rawPad();if(g){calOf(g).spring=e.target.checked;saveCal(g)}};
+const saveCal=g=>store.set(calKey(g),calOf(g));
+function card(t,p,b,fn,dis){$("stT").textContent=t;$("stP").textContent=p;$("stB").hidden=!b;$("stB").textContent=b||"";$("stB").onclick=fn;$("stB").disabled=!!dis}
+function drawStep(){
+  const g=rawPad();$("springrow").hidden=!g;if(g)$("cSpring").checked=!!calOf(g).spring;
+  $("rcforget").hidden=!g||!!wz||!store.get(calKey(g),null);
+  const opts=[navigator.hid&&["ELRS / Pico / друг джойстик",joyAsk],navigator.hid&&["DJI FPV Remote Controller 3",hidAsk],navigator.serial&&["DJI RC-N1 / N2 / N3",()=>camAsk("serial")],navigator.usb&&["DJI RC 2 (опит)",()=>camAsk("usb")]].filter(Boolean);
+  $("djib").hidden=!!g||!opts.length;if(!g){const el=$("djib").lastElementChild;el.textContent="";for(const [n,f] of opts){const b=document.createElement("button");b.textContent=n;b.onclick=f;el.append(b)}}
+  if(!g){wz=null;return card("Няма открито радио","Включи радиото, свържи го с USB кабел и избери USB Joystick (HID), ако те попита. После мръдни стик: браузърът го вижда чак тогава.")}
+  if(!wz)return calOf(g).done?card(isCam(g)&&!store.get(calKey(g),null)?g.id.replace(" (USB)","")+" е готово":(isCRSF(g)||isPico(g))&&!store.get(calKey(g),null)?"ELRS приемникът е готов":isDJI3(g)&&!store.get(calKey(g),null)?"DJI FPV RC 3 е готово":"Радиото е калибрирано",isCam(g)?"Избран е режим DJI: колелцето накланя камерата, C/N/S сменя скоростта, а бутонът за връщане го прибира. Режимът се сменя от менюто.":"Ако стиковете горе не следват твоите, калибрирай наново.","Калибрирай наново",()=>{wz={s:"center"};drawStep()})
+    :card("Калибрирай стиковете","Отнема половин минута и важи за това радио занапред.","Започни",()=>{wz={s:"center"};drawStep()});
+  if(wz.s==="center")return card("Центрирай всички стикове","Газта също сложи в средата.","Готово",()=>{const a=[...rawPad().axes];wz={s:"range",c:a,lo:[...a],hi:[...a]};drawStep()});
+  if(wz.s==="range")return card("Завърти двата стика по ръба","Няколко пълни кръга, до всички ъгли.","Готово",()=>{wz.s="low";drawStep()},wz.n!==true);
+  if(wz.s==="low")return card("Свали газта докрай","Другите стикове остави в центъра.","Готово",()=>{wz.s="id";wz.i=0;wz.ax={};wz.base=[...rawPad().axes];wz.wait=0;drawStep()});
+  card(ORDER[wz.i][1],ORDER[wz.i][2]);
+}
+function drawSwitches(){
+  const el=$("switches"),g=rawPad();el.textContent="";
+  for(const [k,n,d] of SW){
+    const row=document.createElement("div");row.className="sw";const w=g&&calOf(g).sw[k];
+    const l=document.createElement("div");l.textContent=n;const i=document.createElement("i");i.dataset.sw=k;
+    i.textContent=learn?.k===k?(k==="arm"?"Щракни го в положение ВКЛЮЧЕНО":k==="mode"?"Щракни го в положение ACRO":"Щракни го сега"):w?`${w.k==="b"?"бутон":"канал"} ${w.i+1}`:d;
+    l.append(i);const a=document.createElement("button");a.textContent=learn?.k===k?"Отказ":w?"Смени":"Избери";a.disabled=!g;
+    a.onclick=()=>{const q=rawPad();learn=learn?.k===k||!q?null:{k,ax:[...q.axes],b:q.buttons.map(x=>x.value)};drawSwitches()};
+    row.append(l,a);
+    if(w){const x=document.createElement("button");x.textContent="Махни";x.onclick=()=>{const q=rawPad();if(q){delete calOf(q).sw[k];saveCal(q)}drawSwitches()};row.append(x)}
+    el.append(row);
+  }
+}
+$("rcforget").onclick=()=>{const g=rawPad();if(!g)return;store.del(calKey(g));delete calCache[calKey(g)];swPrev={};wz=learn=null;drawStep();drawSwitches()};
+let padSig="";
+function drawPads(){
+  const l=allPads(),cur=rawPad()?.id,sig=l.map(g=>g.id).join("|")+cur;if(sig===padSig)return;padSig=sig;
+  $("padlist").hidden=l.length<2;seg("padlist",l.map(g=>g.id.replace(/\s*\(.*$/,"")),l.findIndex(g=>g.id===cur),i=>{padPick=l[i].id;store.set("padpick",padPick)});
+}
+let rcId=null,hidSeen="проверявам";
+const hidLook=()=>navigator.hid?navigator.hid.getDevices().then(l=>{hidSeen=l.length?l.map(d=>`${d.productName||"?"} ${hex4(d.vendorId)}:${hex4(d.productId)}${d.opened?" отворено, без данни":" неотворено"}`).join(", "):"няма разрешение"}).catch(()=>{hidSeen="отказано"}):(hidSeen="не се поддържа");
+const diag=()=>`Диагностика: джойстици ${[...(navigator.getGamepads?.()||[])].filter(Boolean).map(g=>`${g.id} (${g.axes.length} оси)`).join(", ")||"няма"}; направо по USB: ${hidSeen}; прозорецът ${document.hasFocus()?"е":"НЕ е"} активен.`;
+setInterval(()=>{if(!$("rc").hidden&&!rawPad())hidLook()},1000);
+function rcTick(){
+  const g=rawPad(),id=g?g.id:"";
+  drawPads();
+  if(id!==rcId){rcId=id;wz=learn=null;drawStep();drawSwitches()}
+  $("rcname").textContent=g?`${g.id}: ${g.axes.length} канала, ${g.buttons.length} бутона`:diag();
+  drawView(g);if(!g)return;
+  const cal=calOf(g);
+  if(wz?.s==="range"){
+    g.axes.forEach((v,i)=>{wz.lo[i]=Math.min(wz.lo[i],v);wz.hi[i]=Math.max(wz.hi[i],v)});
+    const ok=wz.c.filter((c,i)=>wz.hi[i]-c>.35&&c-wz.lo[i]>.35).length>=4;if(ok&&!wz.n){wz.n=true;drawStep()}
+  }else if(wz?.s==="id"&&performance.now()>wz.wait){
+    if(!wz.base)wz.base=[...g.axes];
+    const used=Object.values(wz.ax).map(a=>a.i);let b=-1,bd=.6;
+    g.axes.forEach((v,i)=>{if(used.includes(i)||wz.hi[i]-wz.c[i]<.35||wz.c[i]-wz.lo[i]<.35)return;const d=Math.abs(v-wz.base[i])/((wz.hi[i]-wz.lo[i])/2);if(d>bd){b=i;bd=d}});
+    if(b>=0){
+      wz.ax[ORDER[wz.i][0]]={i:b,s:Math.sign(g.axes[b]-wz.base[b]),c:wz.c[b],lo:wz.lo[b],hi:wz.hi[b]};
+      wz.i++;wz.base=null;wz.wait=performance.now()+1100;
+      if(wz.i===ORDER.length){cal.ax=wz.ax;cal.done=true;const ids=Object.values(cal.ax).map(a=>a.i);for(const k in cal.sw)if(cal.sw[k].k==="a"&&ids.includes(cal.sw[k].i))delete cal.sw[k];
+        saveCal(g);wz=null;drawSwitches();$("padname").textContent="Калибрирано: "+g.id}
+      drawStep();
+    }
+  }else if(learn){
+    const st=Object.values(cal.ax).map(a=>a.i);let w=null;
+    g.buttons.forEach((b,i)=>{if(Math.abs(b.value-learn.b[i])>.5)w={k:"b",i,on:Math.round(b.value)}});
+    g.axes.forEach((v,i)=>{if(!st.includes(i)&&Math.abs(v-learn.ax[i])>.4)w={k:"a",i,on:v}});
+    if(w){ // изчакай ключът да стигне крайното си положение
+      if(!learn.t)learn.t=performance.now();
+      else if(performance.now()-learn.t>350){cal.sw[learn.k]=w;learn=null;saveCal(g);drawSwitches()}
+    }else learn.t=0;
+  }
+  for(const e of document.querySelectorAll("[data-sw]"))e.classList.toggle("on",swOn(g,cal.sw[e.dataset.sw]));
+}
+function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=+(cv.dataset.h||=cv.height);if(cv.width!==Math.round(w*d)||cv.height!==h*d){cv.width=Math.round(w*d);cv.height=h*d;cv.style.height=h+"px"}const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h]}
+function drawView(g){
+  const [c,w]=fit($("rcview")),S=60,cal=g&&calOf(g),v=k=>g?axis(g,cal.ax[k]):0;
+  stickBox(c,w*.25,S+4,S,v("y"),v("t"));stickBox(c,w*.75,S+4,S,v("r"),v("p"));
+  c.font='600 14px "Sofia Sans",system-ui,sans-serif';c.textAlign="center";c.fillStyle="#fff";
+  c.fillText(`газ ${Math.round((v("t")+1)*50)}%  yaw ${Math.round(v("y")*100)}`,w*.25,2*S+26);c.fillText(`pitch ${Math.round(v("p")*100)}  roll ${Math.round(v("r")*100)}`,w*.75,2*S+26);
+  const n=g?Math.min(12,g.axes.length):0,bw=n?Math.min(80,w/n):0;                 // сурови канали
+  for(let i=0;i<n;i++){const x=(w-bw*n)/2+i*bw+4;c.fillStyle="#2c3c5e";c.fillRect(x,164,bw-8,12);c.fillStyle="#ffd34d";c.fillRect(x+(clamp(g.axes[i],-1,1)+1)/2*(bw-12),162,4,16);c.fillStyle="#b9c4dc";c.fillText(i+1,x+(bw-8)/2,196)}
+}
+const COL=["#ffd34d","#ff8a70","#8fd0ff"],AXN=["Roll","Pitch","Yaw"];
+function drawRates(){
+  seg("rtype",["Actual","Betaflight"],cfg.rtype,i=>{cfg.rtype=i;save();drawRates()});
+  const set=cfg.rtype?cfg.bf:cfg.actual,hd=cfg.rtype?["RC rate","Super","Expo"]:["Център °/с","Макс. °/с","Expo"],lim=cfg.rtype?[[.01,2.55,.01],[0,.99,.01],[0,1,.01]]:[[10,1000,10],[100,1998,10],[0,1,.01]];
+  const tb=$("rates");tb.innerHTML="<tr><th></th>"+hd.map(h=>`<th>${h}</th>`).join("")+"<th>Пълен стик</th></tr>";
+  set.forEach((row,i)=>{const tr=tb.insertRow();const n=tr.insertCell();n.textContent=AXN[i];n.style.color=COL[i];
+    row.forEach((v,j)=>{const x=document.createElement("input");x.type="number";[x.min,x.max,x.step]=lim[j];x.value=v;x.setAttribute("aria-label",AXN[i]+" "+hd[j]);
+      x.oninput=()=>{const q=parseFloat(x.value);if(Number.isFinite(q)){row[j]=clamp(q,lim[j][0],lim[j][1]);save();upd()}};x.onblur=()=>x.value=row[j];tr.insertCell().append(x)});
+    tr.insertCell()});
+  const upd=()=>{set.forEach((_,i)=>tb.rows[i+1].cells[4].textContent=Math.round(rateOf(i,1))+"°/с");
+    const [c,w,h]=fit($("rcurve")),mx=Math.max(...[0,1,2].map(i=>rateOf(i,1)),100);c.strokeStyle="#4a5b80";c.lineWidth=1;c.strokeRect(.5,.5,w-1,h-1);
+    [2,1,0].forEach(i=>{c.strokeStyle=COL[i];c.lineWidth=2+i*2.5;c.beginPath();for(let x=0;x<=60;x++)c.lineTo(x/60*w,h-4-rateOf(i,x/60)/mx*(h-10));c.stroke()})};
+  upd();
+}
+for(const [a,b,k,f] of [["sMid","vMid","mid",v=>v.toFixed(2)],["sTex","vTex","tex",v=>v.toFixed(2)],["sGr","vGr","grav",v=>v.toFixed(2)+"×"]]){
+  const u=()=>$(b).textContent=f(cfg[k]);$(a).value=cfg[k];u();$(a).oninput=()=>{cfg[k]=+$(a).value;u();save()}}
+/* hover не може да е под 1/тяга, затова двата плъзгача се съобразяват един с друг */
+function drawPower(){$("sHov").value=Math.round(cfg.hover*100);$("vHov").textContent=Math.round(cfg.hover*100)+"%";$("sTwr").value=cfg.pow;$("vTwr").textContent=cfg.pow.toFixed(1)+" : 1"}
+$("sHov").oninput=()=>{cfg.hover=+$("sHov").value/100;cfg.pow=Math.max(cfg.pow,Math.ceil(2/cfg.hover-1e-9)/2);kThr=cfg.hover;save();drawPower()};
+$("sTwr").oninput=()=>{cfg.pow=+$("sTwr").value;cfg.hover=Math.max(cfg.hover,Math.ceil(100/cfg.pow-1e-9)/100);kThr=cfg.hover;save();drawPower()};
+drawPower();
+$("cGim").checked=cfg.gimInv;$("cGim").onchange=e=>{cfg.gimInv=e.target.checked;save()};
+$("cWash").checked=cfg.wash;$("cWash").onchange=e=>{cfg.wash=e.target.checked;save()};
+$("cSticks").checked=cfg.hud.it.sticks.on;$("cSticks").onchange=e=>{cfg.hud.it.sticks.on=e.target.checked;save()};
+addEventListener("gamepadconnected",e=>{$("padname").textContent=(calOf(e.gamepad).done?"Готово за полет: ":"Свързано, калибрирай го: ")+e.gamepad.id});
+addEventListener("gamepaddisconnected",()=>{$("padname").textContent="Няма свързано радио."});
+
+/* рисунката зад менюто: тепетата или Витоша и куполите */
+function drawArt(c){
+  if(drawArt.c===c)return;drawArt.c=c;
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  let h='<circle cx="1290" cy="120" r="58" fill="#fff3c9"/>';
+  if(c===0){
+  h+='<path d="M0 330Q260 230 520 300T1040 260T1600 320V600H0Z" fill="#7da6cf"/>';
+  h+='<path d="M60 470Q190 190 330 230Q470 260 560 470Z" fill="#2f6b55"/><path d="M620 480Q760 250 900 265Q1010 280 1100 480Z" fill="#3a7a5f"/><path d="M1080 470Q1230 210 1370 250Q1500 290 1580 470Z" fill="#28604c"/>';
+  h+='<path d="M318 232h34v-18h-34zM328 214v-62l7-12 7 12v62z" fill="#e9e3d6"/>';                       // паметник на хълма
+  h+='<path d="M1300 238v-52h26v52zM1296 186h34l-17-24z" fill="#e9e3d6"/>';                            // часовникова кула
+  }else if(c===2||c===3){
+    // Черно море: хоризонт, а пред него мостът в Бургас или Аспаруховият мост
+    h+='<rect y="330" width="1600" height="300" fill="#2b7a9e"/>';
+    for(let i=0;i<34;i++)h+=`<path d="M${rnd()*1560} ${342+i*2.6}q14 -5 28 0t28 0" fill="none" stroke="#7fc0d6" stroke-width="2" opacity=".7"/>`;
+    if(c===2){h+='<path d="M330 432L1180 372v9L330 446Z" fill="#fff8ee"/><path d="M1150 352h96v32h-96zM1172 330h52v22h-52z" fill="#fff8ee"/><path d="M1196 330v-34" stroke="#c4513a" stroke-width="5"/>';for(let i=0;i<11;i++)h+=`<rect x="${380+i*76}" y="${434-i*5.4}" width="5" height="26" fill="#d8cdb8"/>`}
+    else{h+='<path d="M0 262H1600v13H0Z" fill="#e8e2d4"/>';for(let i=0;i<9;i++)h+=`<path d="M${70+i*180} 275h20l5 ${125+i%2*12}h-30z" fill="#cfc7b6"/>`}
+  }else{
+    h+='<path d="M0 400Q180 330 360 250Q560 120 760 110Q900 96 1040 150Q1250 240 1600 330V600H0Z" fill="#4c7396"/><path d="M640 132Q700 112 760 110Q850 102 930 114L890 138L840 124L790 146L740 126L690 146Z" fill="#fff8ee"/><path d="M0 440Q400 350 800 380T1600 390V600H0Z" fill="#2f6b55"/>';
+    const dome=(x,y,w,col)=>`<rect x="${x-w*.42}" y="${y}" width="${w*.84}" height="200" fill="#f3ead8"/><path d="M${x-w/2} ${y}Q${x-w/2} ${y-w*.62} ${x} ${y-w*.66}Q${x+w/2} ${y-w*.62} ${x+w/2} ${y}Z" fill="${col}"/><rect x="${x-2}" y="${y-w*.66-20}" width="4" height="22" fill="#d9a520"/>`;
+    if(c===1)for(const o of [1,-1]){const X=o>0?1370:110;h+=dome(X-86,400,58,"#5f9c86")+dome(X+86,400,58,"#5f9c86")+dome(X,350,120,"#e3b23c")}
+  }
+  for(let r=0;r<4;r++)for(let x=-40+r*17;x<1640;x+=58+rnd()*34){
+    const w=54+rnd()*36,y=430+r*44+rnd()*16,wh=30+rnd()*24,wall=["#fff8ee","#f3dcb8","#e8eef6","#f5c9a8","#d9e4d0"][Math.floor(rnd()*5)],roof=["#c4513a","#b4452f","#d3674b"][Math.floor(rnd()*3)];
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="${wh+190}" fill="${wall}"/><path d="M${x-7} ${y}h${w+14}l-14-22h${-w+14}z" fill="${roof}"/>`;
+    for(let i=0;i<3;i++)h+=`<rect x="${x+7+i*(w-10)/3}" y="${y+9}" width="8" height="13" fill="#14213a" opacity=".75"/>`;
+  }
+  $("art").innerHTML=h;
+}
+drawMenu();
+requestAnimationFrame(t=>{last=t;frame(t)});
+</script>
+</body>
+</html>

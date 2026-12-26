@@ -993,7 +993,7 @@ function drawLight(c){
    затова не виждат IP адресите си един на друг. Позата се праща 20 пъти в секунда, а когато няма кой да я гледа, не се праща. */
 const SITE="https://aasenov89.github.io/bg-fpv/",RELAY=store.get("relay","")||"wss://bg-fpv-relay.bgfpv.workers.dev",MPV=3,MPMAX=8,MPROOMS=6;
 const MPCOL=[[255,90,70],[60,190,255],[255,211,77],[110,230,110],[230,120,255],[255,160,60],[90,235,215],[255,150,190]],rgb=c=>`rgb(${c})`;
-const mp={want:store.get("mp",false),gen:0,ws:null,on:false,city:-1,room:1,me:-1,last:0,ping:0,fails:0,ps:new Map(),race:null,call:null,sent:0,st:-1,pick:-1,pickT:0};
+const mp={want:store.get("mp",true),gen:0,ws:null,on:false,city:-1,room:1,me:-1,last:0,ping:0,fails:0,ps:new Map(),race:null,call:null,sent:0,st:-1,pick:-1,pickT:0};
 const slug=i=>CITIES[i].best.slice(5,-1)||"plovdiv";
 const cleanName=s=>String(s??"").replace(/[\u0000-\u001f\u007f<>]/g,"").trim().slice(0,14);
 const myName=()=>cleanName($("mpname").value)||"Pilot";

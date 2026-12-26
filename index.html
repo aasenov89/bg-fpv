@@ -160,6 +160,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
       <div class="sl"><span>Зрително поле</span><b id="vFov"></b><input type="range" id="sFov" min="45" max="80"></div>
       <label class="row"><input type="checkbox" id="cBelly"> Камера надолу и радар за терена</label>
       <p class="hint">Изключи я, ако картината насича. Без нея няма засичане на земята под дрона.</p>
+      <label class="row"><input type="checkbox" id="cFps"> Брояч на кадрите (FPS)</label>
       <div class="seg"><button id="hopen">Нагласи екрана (HUD)</button></div>
       <h2>Светлина</h2>
       <div class="seg" id="lights"></div>
@@ -481,7 +482,7 @@ const HDEF=()=>({size:1,bsize:1,font:0,ch:{style:"hd",color:"#ffffff",size:1,x:0
   thr:{x:1,y:1,a:0,on:true},timer:{x:1,y:2.5,a:0,on:true},mode:{x:1,y:4,a:0,on:true},
   compass:{x:26.5,y:.5,a:1,on:true},race:{x:26.5,y:innerWidth<760?3.5:2,a:1,on:true},speed:{x:1,y:9.5,a:0,on:true},
   alt:{x:52,y:9.5,a:2,on:true},home:{x:52,y:11,a:2,on:true},cross:{x:26.5,y:9.5,a:1,on:true},
-  horizon:{x:0,y:0,a:0,on:false},sticks:{x:26.5,y:17,a:1,on:true},belly:{x:52.3,y:.4,a:2,on:true}}});
+  horizon:{x:0,y:0,a:0,on:false},sticks:{x:26.5,y:17,a:1,on:true},belly:{x:52.3,y:.4,a:2,on:true},fps:{x:52,y:18.7,a:2,on:false}}});
 {const d=HDEF(),o=cfg.hud;if(o){for(const k in d.it)Object.assign(d.it[k],o.it?.[k]);d.size=o.size;d.bsize=o.bsize;d.font=o.font;Object.assign(d.ch,o.ch);
   if(typeof d.ch.style==="number")d.ch.style=["hd","dot","cross","font"][d.ch.style]||"hd";                    // номера от по-стара версия
   if(o.font===1&&d.ch.style==="hd"&&!d.ch.picked)d.ch.style="font"}cfg.hud=d}
@@ -1247,7 +1248,7 @@ function hud(c,now){
   if(now<msgT){font(small?26:36,800);text(msg,W/2,H*.32,"center",state==="crash"?"#ff8a70":"#ffd34d")}
 }
 /* ---------- OSD елементи по решетка, знак по знак ---------- */
-const HN={speed:"Скорост",alt:"Височина",thr:"Газ",timer:"Време",mode:"Режим",home:"Посока към старта",compass:"Компас",race:"Състезание",cross:"Мерник",horizon:"Линия на хоризонта",sticks:"Стикове",belly:"Камера надолу"};
+const HN={speed:"Скорост",alt:"Височина",thr:"Газ",timer:"Време",mode:"Режим",home:"Посока към старта",compass:"Компас",race:"Състезание",cross:"Мерник",horizon:"Линия на хоризонта",sticks:"Стикове",belly:"Камера надолу",fps:"Кадри в секунда (FPS)"};
 let sheet=null,ownSheet=null,hudEdit=false,hudSel=null;const hudRects={};
 const cellH=()=>Math.max(17,Math.min(H/20,W/53*1.5))*cfg.hud.size;
 /* собствен набор знаци по кодовете на Betaflight, 48x72 на знак */
@@ -1319,6 +1320,7 @@ function overlay(now,c,edit){
   if(on("speed"))glyphs("speed",[osdS(0x70,String(kmh).padStart(3),0x9E)]);
   if(on("alt")){const a=demo?24.6:gnd&&now-gnd.t<1000?D.p[2]-gnd.pt[2]:D.p[2];glyphs("alt",[osdS(0x7F,(a<100?a.toFixed(1):String(Math.round(a))).padStart(5),0x0C)])}
   if(on("thr"))glyphs("thr",[osdS(0x04,String(demo?31:Math.round(D.thr*100)).padStart(3))]);
+  if(on("fps"))glyphs("fps",[osdS("FPS "+String(demo&&!fps?60:fps).padStart(3))]);
   if(on("timer"))glyphs("timer",[osdS(0x9C,osdT(demo?83:flightT))]);
   if(on("mode"))glyphs("mode",cfg.mode===3?[osdS(D.rth?"RTH":["CINE","NORM","SPRT"][cfg.dji]),osdS("GMB "+Math.round(D.gim))]:[osdS(["EASY","ANGL","ACRO"][cfg.mode])]);
   if(on("compass")){const i=Math.round(hd/22.5)%16;glyphs("compass",[Array.from({length:9},(_,j)=>BAR[(i+j)%16])])}
@@ -1338,7 +1340,7 @@ placeBelly();
 function hudOpen(){
   hudEdit=true;hudSel=null;$("menu").hidden=true;$("hedit").hidden=false;drawHud();
 }
-function hudClose(){hudEdit=false;save();$("hedit").hidden=true;$("menu").hidden=false;$("belly").hidden=true;$("cBelly").checked=cfg.belly;$("cSticks").checked=cfg.hud.it.sticks.on;X.clearRect(0,0,W,H)}
+function hudClose(){hudEdit=false;save();$("hedit").hidden=true;$("menu").hidden=false;$("belly").hidden=true;$("cBelly").checked=cfg.belly;$("cSticks").checked=cfg.hud.it.sticks.on;$("cFps").checked=cfg.hud.it.fps.on;X.clearRect(0,0,W,H)}
 function hudTick(now){
   X.clearRect(0,0,W,H);overlay(now,home?camAxes():{r:[1,0,0],u:[0,-.1,.995],f:[0,.995,.1]},true);
   $("belly").hidden=!cfg.belly;if(cfg.belly)placeBelly();else delete hudRects.belly;
@@ -1409,8 +1411,10 @@ function thud(){if(!AC||!cfg.sound)return;const n=AC.sampleRate*.35,b=AC.createB
 
 /* ---------- Главен цикъл ---------- */
 let last=0,noiseT=0;
+let fps=0,fpsN=0,fpsT=0;                               // средно за половин секунда
 function frame(now){
-  requestAnimationFrame(frame);mpTick(now);
+  requestAnimationFrame(frame);fpsN++;if(now-fpsT>500){fps=now-fpsT<2000?Math.round(fpsN*1000/(now-fpsT)):0;fpsN=0;fpsT=now}
+  mpTick(now);
   const dt=Math.min(.1,(now-last)/1000);last=now;
   motorSound();
   if(state==="menu"||state==="load"||!M){if(hudEdit)hudTick(now);else if(!$("rc").hidden)rcTick();return}
@@ -1656,6 +1660,7 @@ $("sTwr").oninput=()=>{cfg.pow=+$("sTwr").value;cfg.hover=Math.max(cfg.hover,Mat
 drawPower();
 $("cGim").checked=cfg.gimInv;$("cGim").onchange=e=>{cfg.gimInv=e.target.checked;save()};
 $("cWash").checked=cfg.wash;$("cWash").onchange=e=>{cfg.wash=e.target.checked;save()};
+$("cFps").checked=cfg.hud.it.fps.on;$("cFps").onchange=e=>{cfg.hud.it.fps.on=e.target.checked;save()};
 $("cSticks").checked=cfg.hud.it.sticks.on;$("cSticks").onchange=e=>{cfg.hud.it.sticks.on=e.target.checked;save()};
 addEventListener("gamepadconnected",e=>{$("padname").textContent=(calOf(e.gamepad).done?"Готово за полет: ":"Свързано, калибрирай го: ")+e.gamepad.id});
 addEventListener("gamepaddisconnected",()=>{$("padname").textContent="Няма свързано радио."});

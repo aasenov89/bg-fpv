@@ -18,6 +18,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1422;color:var(--in
 #belly{position:absolute;border:2px solid #fff;border-radius:6px;overflow:hidden;background:#0c1422}
 #belly gmp-map-3d{width:100%;height:100%}
 #belly[hidden],[hidden]{display:none!important}
+body.clean #osd,body.clean #belly{opacity:0}
+#shield{position:absolute;inset:0;cursor:none}
 #noise{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .screen{position:absolute;inset:0;overflow:auto;z-index:20}
 #menu{background:var(--sky)}
@@ -98,6 +100,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
 <div id="main"><canvas id="tint" width="160" height="90" hidden></canvas><canvas id="glow" width="160" height="90" hidden></canvas></div>
 <canvas id="osd"></canvas>
 <div id="belly" hidden></div>
+<div id="shield" hidden></div>
 <canvas id="noise" width="160" height="90" hidden></canvas>
 <div class="stick" id="sl" hidden><i></i></div>
 <div class="stick" id="sr" hidden><i></i></div>
@@ -150,6 +153,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
         <dt>1 2 3 4</dt><dd>смяна на режима</dd>
         <dt>Q / E / B</dt><dd>режим DJI: камера надолу / нагоре, връщане</dd>
         <dt>L / C / M</dt><dd>имена на места / мерник / звук</dd>
+        <dt>V</dt><dd>чист екран за запис</dd>
         <dt>Esc</dt><dd>меню</dd>
       </dl>
       <h2>Джойстик или радиоуправление</h2>
@@ -496,7 +500,7 @@ let seen={m:{r:0,pose:null},b:{r:0,pose:null}},fwd=null,gnd=null;
 
 /* ---------- Вход ---------- */
 const keys={}; let kThr=0; const touch={on:false,l:[0,0],r:[0,0]};
-const GAMEKEYS=/^(Key[WASDRHLMCQEBJ]|Arrow|Digit[1234]|Escape|Space)/;
+const GAMEKEYS=/^(Key[WASDRHLMCQEBJV]|Arrow|Digit[1234]|Escape|Space)/;
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||!GAMEKEYS.test(e.code))return;
   if(state==="menu"){ if(hudEdit)return hudKey(e); if(e.code==="Escape"){if(!$("rc").hidden)rcClose();else if(M&&!failed)resume()} return; }
@@ -514,6 +518,7 @@ function press(c){
   else if(c==="KeyM"){cfg.sound=!cfg.sound;save();drawSound();setVol();say(cfg.sound?"Sound on":"Sound off")}
   else if(c==="KeyB")rthToggle();
   else if(c==="KeyJ")mpJoinRace();
+  else if(c==="KeyV"){clean=!clean;cleanT=performance.now()+(clean?1500:0);say(clean?"Clean screen: press V to bring it back":"Display on",1500)}
   else if(c==="Digit4"&&cfg.mode===3)setSub((cfg.dji+1)%3);
   else if(/^Digit/.test(c))setMode(+c[5]-1);
 }
@@ -1404,9 +1409,13 @@ function thud(){if(!AC||!cfg.sound)return;const n=AC.sampleRate*.35,b=AC.createB
 
 /* ---------- Главен цикъл ---------- */
 let last=0,noiseT=0;
+/* чист екран за запис (V) и скрит курсор, докато се лети; мърдане на мишката го връща за секунда */
+let clean=false,cleanT=0,mouseT=0,mouseX=0,mouseY=0;
+addEventListener("mousemove",e=>{if(e.screenX===mouseX&&e.screenY===mouseY)return;mouseX=e.screenX;mouseY=e.screenY;mouseT=performance.now();$("shield").hidden=true});
+function screenTick(now){const f=state!=="menu"&&state!=="load";document.body.classList.toggle("clean",f&&clean&&now>cleanT);$("shield").hidden=!f||touch.on||now-mouseT<1000}
 let fps=0,fpsN=0,fpsT=0;                               // средно за половин секунда
 function frame(now){
-  requestAnimationFrame(frame);fpsN++;if(now-fpsT>500){fps=now-fpsT<2000?Math.round(fpsN*1000/(now-fpsT)):0;fpsN=0;fpsT=now}
+  requestAnimationFrame(frame);fpsN++;if(now-fpsT>500){fps=now-fpsT<2000?Math.round(fpsN*1000/(now-fpsT)):0;fpsN=0;fpsT=now}screenTick(now);
   mpTick(now);
   const dt=Math.min(.1,(now-last)/1000);last=now;
   motorSound();

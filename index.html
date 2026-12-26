@@ -131,7 +131,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
       <div id="mpbox">
         <div class="two"><input id="mpname" maxlength="14" autocomplete="off" aria-label="Име, което виждат другите"></div>
         <label class="row"><input id="cMp" type="checkbox"> Виждай другите в града</label>
-        <p class="hint">Стаята на града е обща: вижда те всеки, който лети там. Браузърите ви се свързват директно, затова IP адресите са видими помежду ви.</p>
+        <p class="hint">Стаята на града е обща: вижда те всеки, който лети там. Играчите не виждат IP адресите си.</p>
         <div id="mpon" hidden>
           <ul id="mplist"></ul>
           <div class="seg"><button id="mprace" hidden>Състезание с другите</button><button id="mpcopy">Копирай линка</button></div>
@@ -989,105 +989,53 @@ function drawLight(c){
 }
 
 /* ---------- Мултиплейър ----------
-   По една обща стая на град. Първият в града я държи (запазва името ѝ при PeerJS) и препраща между останалите;
-   излезе ли, някой от другите я поема сам. PeerJS само свързва играчите, полетните данни вървят директно (WebRTC). */
-const SITE="https://aasenov89.github.io/bg-fpv/",MPV=2,MPMAX=8,MPROOMS=6;
+   По една обща стая на град, на сървър в Cloudflare (папка relay в хранилището). Играчите се свързват само с него,
+   затова не виждат IP адресите си един на друг. Позата се праща 20 пъти в секунда, а когато няма кой да я гледа, не се праща. */
+const SITE="https://aasenov89.github.io/bg-fpv/",RELAY=store.get("relay","")||"wss://bg-fpv-relay.bgfpv.workers.dev",MPV=3,MPMAX=8,MPROOMS=6;
 const MPCOL=[[255,90,70],[60,190,255],[255,211,77],[110,230,110],[230,120,255],[255,160,60],[90,235,215],[255,150,190]],rgb=c=>`rgb(${c})`;
-const PJS=["https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js","sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"];
-const mp={want:store.get("mp",false),gen:0,peer:null,on:false,host:false,city:-1,room:1,me:-1,hc:null,conns:new Map(),ps:new Map(),race:null,wait:null,call:null,sent:0,pick:-1,pickT:0};
-const slug=i=>CITIES[i].best.slice(5,-1)||"plovdiv",roomId=(c,r)=>`bgfpv${MPV}-${slug(c)}-${r}`;
+const mp={want:store.get("mp",false),gen:0,ws:null,on:false,city:-1,room:1,me:-1,last:0,ping:0,fails:0,ps:new Map(),race:null,call:null,sent:0,st:-1,pick:-1,pickT:0};
+const slug=i=>CITIES[i].best.slice(5,-1)||"plovdiv";
 const cleanName=s=>String(s??"").replace(/[\u0000-\u001f\u007f<>]/g,"").trim().slice(0,14);
 const myName=()=>cleanName($("mpname").value)||"Pilot";
-let pjs=null;
-function loadPeer(){return pjs||=new Promise((ok,no)=>{const s=document.createElement("script");s.src=PJS[0];s.integrity=PJS[1];s.crossOrigin="anonymous";s.onload=ok;s.onerror=()=>{pjs=null;no(new Error("net"))};document.head.append(s)})}
-const peerOpt=()=>({debug:0,config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}]},...store.get("peer",{})});
 function mpMsg(t){$("mpmsg").textContent=t}
-/* прекъсва връзката; keep: само смяна на домакина, останалите играчи и състезанието се пазят */
+/* прекъсва връзката; keep: кратко прекъсване, останалите играчи и състезанието се пазят */
 function mpDrop(keep){
-  const p=mp.peer;mp.gen++;Object.assign(mp,{peer:null,on:false,host:false,hc:null,wait:null,call:null});mp.conns.clear();
+  const w=mp.ws;mp.gen++;Object.assign(mp,{ws:null,on:false,call:null});
   if(!keep){for(const q of mp.ps.values())q.el?.remove();mp.ps.clear();Object.assign(mp,{city:-1,room:1,me:-1,race:null});if(race?.mp)race=null}
-  else{for(const q of mp.ps.values())q.gone=performance.now()+8000;if(mp.race&&!mp.race.at){mp.race=null;if(race?.mp){race=null;say("Race cancelled",3000)}}}
-  try{p?.destroy()}catch{}
+  else{for(const q of mp.ps.values())q.gone||=performance.now()+8000;if(mp.race&&!mp.race.at){mp.race=null;if(race?.mp){race=null;say("Race cancelled",3000)}}}
+  try{w?.close()}catch{}
   drawMp();
 }
-/* влиза в градската стая: ако името ѝ е свободно, ставаме домакин, иначе се свързваме с него */
-async function mpEnterCity(c,r=1,fails=0){
-  const keep=mp.city===c&&mp.room===r;mpDrop(keep);const g=mp.gen;mp.city=c;mp.room=r;if(!keep||!mp.ps.size)mpMsg(`Свързвам се с ${CITIES[c].n}…`);
-  const again=(ms,rr=r,f=fails)=>setTimeout(()=>{if(mp.gen===g)mpEnterCity(c,rr,f)},ms);
-  try{await loadPeer()}catch{mpMsg("Услугата за свързване не отговаря. Ще опитам пак.");return again(15000)}
-  if(mp.gen!==g)return;
-  const p=mp.peer=new Peer(roomId(c,r),peerOpt()),slow=setTimeout(()=>{if(mp.gen===g&&!mp.on){mpMsg("Услугата за свързване не отговаря. Ще опитам пак.");again(5000)}},15000);
-  p.on("open",()=>{clearTimeout(slow);if(mp.gen!==g||mp.on)return;Object.assign(mp,{on:true,host:true,me:Math.max(0,mp.me)});drawMp()});
-  p.on("connection",x=>mpAccept(x,g));
-  p.on("disconnected",()=>setTimeout(()=>{if(mp.gen===g&&mp.on&&!p.destroyed&&p.disconnected)p.reconnect()},3000));
-  p.on("error",e=>{
-    if(mp.gen!==g)return;
-    if(mp.on){if(e.type==="unavailable-id")mpEnterCity(c,r);return}         // името ни е взето, докато сме били без връзка
-    clearTimeout(slow);
-    if(e.type==="unavailable-id"){p.destroy();mpGuest(c,r,fails,g,again)}
-    else if(e.type==="browser-incompatible")mpMsg("Този браузър не поддържа директна връзка.");
-    else{mpMsg("Услугата за свързване не отговаря. Ще опитам пак.");again(10000)}
-  });
+function mpEnterCity(c,r=1){
+  const keep=mp.city===c&&mp.room===r;if(!keep)mp.fails=0;mpDrop(keep);const g=mp.gen;mp.city=c;mp.room=r;if(!mp.ps.size)mpMsg(`Свързвам се с ${CITIES[c].n}…`);
+  let w,over=false;
+  const lost=()=>{
+    if(over||mp.gen!==g)return;over=true;clearTimeout(slow);mpDrop(true);const h=mp.gen,f=mp.fails++;if(f)mpMsg("Сървърът за общите полети не отговаря. Опитвам пак…");
+    setTimeout(()=>{if(mp.gen===h&&mp.want)mpEnterCity(c,r)},Math.min(60000,500*2**f)+Math.random()*500);
+  },slow=setTimeout(lost,12000);
+  try{w=mp.ws=new WebSocket(`${RELAY}/${slug(c)}/${r}`)}catch{return lost()}
+  w.onopen=()=>w.send(JSON.stringify({t:"hi",v:MPV,n:myName(),w:mp.me}));w.onclose=w.onerror=lost;
+  w.onmessage=e=>{
+    if(mp.gen!==g)return;mp.last=performance.now();if(e.data==="pong")return;let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.t==="no"){over=true;clearTimeout(slow);if(m.w==="full")mpEnterCity(c,r<MPROOMS?r+1:1);else mpMsg("Има нова версия. Презареди страницата, за да летиш с другите.");return}
+    if(m.t==="ok"&&!mp.on){
+      clearTimeout(slow);Object.assign(mp,{on:true,me:m.i|0,fails:0,ping:0,sent:0});const l=(m.ps||[]).slice(0,MPMAX);if(mp.ps.has(mp.me))mpOut(mp.me);
+      for(const q of l)addP(q.i|0,q.n);if(m.call)mpCalled(m.call);mpMsg("");drawMp();return;
+    }
+    if(!mp.on)return;
+    if(m.t==="p")mpPose(m.i|0,m);
+    else if(m.t==="in"){addP(m.i|0,m.n,true);mp.sent=0}
+    else if(m.t==="out")mpOut(m.i|0);
+    else if(m.t==="call")mpCalled(m);
+    else if(m.t==="go")mpGo(m.k,m.ms);
+  };
 }
-function mpGuest(c,r,fails,g,again){
-  const p=mp.peer=new Peer(peerOpt());let done=false;
-  const next=()=>r<MPROOMS?r+1:1;
-  const bad=()=>{if(done||mp.gen!==g)return;done=true;clearTimeout(t);if(fails<1)again(500+Math.random()*800,r,fails+1);else{mpMsg("Не успях да се свържа директно с другите. Някоя от мрежите го блокира (често служебна или мобилна).");again(4000,next(),0)}};
-  const t=setTimeout(bad,12000);
-  p.on("error",e=>{if(mp.gen!==g||mp.on||done)return;if(e.type==="peer-unavailable"){done=true;clearTimeout(t);again(300+Math.random()*900)}else bad()});
-  p.on("open",()=>{
-    if(mp.gen!==g||mp.hc)return;const x=mp.hc=p.connect(roomId(c,r),{reliable:true,serialization:"json"});x.last=performance.now();
-    const gone=()=>{if(mp.gen!==g||done)return;if(!mp.on)return bad();done=true;mpEnterCityLater(c,r)};x.bye=gone;
-    x.on("open",()=>x.send({t:"hi",v:MPV,n:myName(),w:mp.me}));x.on("close",gone);x.on("error",gone);
-    x.on("data",m=>{
-      if(mp.gen!==g||!m||typeof m!=="object")return;x.last=performance.now();
-      if(m.t==="no"){done=true;clearTimeout(t);if(m.w==="full")mpEnterCity(c,next());else mpMsg("В града летят с друга версия. Презареди страницата.");return}
-      if(m.t==="ok"&&!mp.on){
-        clearTimeout(t);Object.assign(mp,{on:true,me:clamp(m.i|0,0,MPMAX-1)});const l=(Array.isArray(m.ps)?m.ps:[]).slice(0,MPMAX);
-        for(const q of [...mp.ps.values()])if(!l.some(o=>o.i===q.id&&cleanName(o.n)===q.name)&&q.id===mp.me)mpOut(q.id);
-        for(const q of l)addP(q.i|0,q.n);if(m.call)mpCalled(m.call);mpMsg("");drawMp();return;
-      }
-      if(!mp.on)return;
-      if(m.t==="p")mpPose(m.i|0,m);
-      else if(m.t==="in")addP(m.i|0,m.n,true);
-      else if(m.t==="out")mpOut(m.i|0);
-      else if(m.t==="call")mpCalled(m);
-      else if(m.t==="go")mpGo(m.k,m.ms);
-    });
-  });
-}
-/* домакинът изчезна: всеки опитва да поеме стаята, по-малките номера първи */
-function mpEnterCityLater(c,r){mpDrop(true);const g=mp.gen;setTimeout(()=>{if(mp.gen===g&&mp.want)mpEnterCity(c,r)},200+mp.me*250+Math.random()*150)}
 function addP(id,n,loud){
   n=cleanName(n)||"Pilot";let q=mp.ps.get(id);if(q&&q.name===n){q.gone=0;return q}
   if(q)mpOut(id);q={id,name:n,city:mp.city,st:0,buf:[],off:1e12,g:-1,r:0,k:0,fin:null,gone:0,el:null};mp.ps.set(id,q);if(loud)say(n+" joined");drawMp();return q;
 }
 function mpOut(id){const q=mp.ps.get(id);if(!q)return;q.el?.remove();mp.ps.delete(id);say(q.name+" left");drawMp()}
-/* домакин: нов играч */
-function mpAccept(x,g){
-  let id=null,n=0,t0=0;x.last=performance.now();
-  const bye=()=>{if(id===null||mp.gen!==g||mp.conns.get(id)!==x)return;mp.conns.delete(id);mpOut(id);mpCast({t:"out",i:id});if(mp.wait){mp.wait.in.delete(id);mp.wait.ok.delete(id);mpReady()}};
-  const deny=w=>{x.send({t:"no",w});setTimeout(()=>x.close(),500)};
-  x.on("data",m=>{
-    if(mp.gen!==g||!m||typeof m!=="object")return;const now=x.last=performance.now();
-    if(now-t0>1000){t0=now;n=0}if(++n>120){x.close();return bye()}                 // наводнение от съобщения
-    if(id===null){
-      if(m.t!=="hi")return;if(m.v!==MPV)return deny("ver");
-      const free=k=>k!==mp.me&&!mp.conns.has(k);
-      if(Number.isInteger(m.w)&&m.w>=0&&m.w<MPMAX&&free(m.w))id=m.w;else for(let k=0;k<MPMAX;k++)if(free(k)&&!mp.ps.has(k)){id=k;break}
-      if(id===null)for(let k=0;k<MPMAX;k++)if(free(k)){id=k;break}
-      if(id===null)return deny("full");
-      mp.conns.set(id,x);const q=addP(id,m.n,true),w=mp.wait;
-      x.send({t:"ok",i:id,ps:[{i:mp.me,n:myName()},...[...mp.ps.values()].filter(o=>o!==q&&mp.conns.has(o.id)).map(o=>({i:o.id,n:o.name}))],call:w&&now<w.close?{k:w.k,n:w.n,by:w.by,ms:w.close-now}:null});
-      mpCast({t:"in",i:id,n:q.name},id);return;
-    }
-    if(m.t==="p"){const o=mpPose(id,m);if(o)mpCast(o,id)}else mpAsk(id,m);
-  });
-  x.on("close",bye);x.on("error",bye);x.bye=bye;
-}
-function mpCast(m,not){for(const [id,x] of mp.conns)if(id!==not&&x.open)x.send(m)}
-const mpSend=m=>{if(mp.host)mpCast({...m,i:mp.me});else if(mp.hc?.open)mp.hc.send(m)};
-const mpUp=m=>mp.host?mpAsk(mp.me,m):mp.hc?.open&&mp.hc.send(m);
+const mpSend=m=>{if(mp.on&&mp.ws?.readyState===1)mp.ws.send(JSON.stringify(m))};
 /* пози: проверка, буфер, изглаждане */
 const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>typeof v==="number"&&Math.abs(v)<m);
 function mpPose(id,m){
@@ -1113,8 +1061,8 @@ function mpTick(now){
     if(mp.race?.at){if(now>=mp.race.at){race.hold=false;race.t0=mp.race.at;say("GO!",1200);beep(12)}}
     else if(now-race.h0>60000){race=mp.race=null;say("Race cancelled",3000)}
   }
-  if(!mp.on||now-mp.sent<48)return;mp.sent=now;
   const live=!!M&&state!=="load"&&!!home&&city===mp.city,st=!live?0:state==="menu"?2:state==="crash"?3:1;
+  if(!mp.on||!mp.ps.size||now-mp.sent<(st===mp.st&&st!==1?1000:48))return;mp.sent=now;mp.st=st;   // сам в стаята: не се праща нищо
   mpSend({t:"p",s:Math.round(now),st,p:rnd3(D.p,100),q:rnd3(D.q,1e4),v:st===1?rnd3(D.v,100):[0,0,0],g:race?.mp?race.i:-1,k:mp.race?.k||0,f:mp.race?.me??null});
 }
 /* градът в менюто или този, в който летим; пулс при скрит раздел и чистене на изчезнали играчи */
@@ -1124,31 +1072,19 @@ setInterval(()=>{
   if(mp.want&&c!==mp.city){if(mp.pick!==c){mp.pick=c;mp.pickT=now}else if(now-mp.pickT>700)mpEnterCity(c)}else mp.pick=-1;
   if(now-mp.sent>900)mpTick(now);
   for(const q of [...mp.ps.values()])if(q.gone&&now>q.gone)mpOut(q.id);
-  if(mp.on)for(const x of mp.host?[...mp.conns.values()]:[mp.hc])if(x&&now-x.last>12000){x.close();x.bye?.()}
-  if(mp.wait&&now>=mp.wait.close)mpReady(now>mp.wait.till);
+  if(mp.on){
+    if(mp.ping&&mp.last<mp.ping&&now-mp.ping>12000)mp.ws.onclose();
+    else if(mp.ws?.readyState===1&&now-mp.ping>5000&&!(mp.last<mp.ping)){mp.ping=now;mp.ws.send("ping")}
+  }
   if(mp.call&&now>mp.call.till)mp.call=null;
   if(state==="menu")drawCall();
 },500);
-/* общо състезание: един го обявява, който иска се включва, после стартът е едновременен */
-function mpAsk(id,m){                                   // само при домакина
-  const now=performance.now(),w=mp.wait;
-  if(m.t==="call"&&!w){
-    const n=id===mp.me?myName():mp.ps.get(id)?.name,k=crypto.getRandomValues(new Uint32Array(1))[0]||1,o={t:"call",k,n,by:id,ms:15000};
-    mp.wait={k,n,by:id,close:now+15000,till:now+40000,in:new Set(),ok:new Set()};mpCast(o);mpCalled(o);
-  }
-  else if(m.t==="join"&&w&&m.k===w.k&&now<w.close+1500)w.in.add(id);
-  else if(m.t==="rdy"&&w&&m.k===w.k&&w.in.has(id)){w.ok.add(id);mpReady()}
-}
-function mpReady(force){
-  const w=mp.wait;if(!w)return;const now=performance.now(),all=[...w.in].every(i=>w.ok.has(i));
-  if(!force&&(!all||now<w.close&&w.in.size<mp.conns.size+1))return;
-  mp.wait=null;if(!w.ok.size)return;mpCast({t:"go",k:w.k,ms:3500});mpGo(w.k,3500);
-}
+/* общо състезание: един го обявява, който иска се включва, после сървърът пуска всички едновременно */
 function mpCalled(m){
   if(!Number.isInteger(m.k))return;mp.call={k:m.k,n:cleanName(m.n)||"Pilot",till:performance.now()+clamp(+m.ms||0,0,20000)};
   if(m.by===mp.me)mpJoinRace();else{beep(8);drawCall()}
 }
-function mpJoinRace(){const c=mp.call;if(!c||performance.now()>c.till)return;mp.call=null;mpUp({t:"join",k:c.k});mpRace(c.k)}
+function mpJoinRace(){const c=mp.call;if(!c||performance.now()>c.till)return;mp.call=null;mpSend({t:"join",k:c.k});mpRace(c.k)}
 async function mpRace(k){
   mp.race={k,at:0,me:null,end:0};
   while(state==="load")await sleep(100);
@@ -1157,7 +1093,7 @@ async function mpRace(k){
   await start(true,k);
   if(mp.race?.k!==k||race?.mp!==k||state!=="ready")return;
   race.h0=performance.now();const side=[0,3,-3,6,-6,9,-9,12][mp.me]||0,r=[Math.cos(home.psi),-Math.sin(home.psi),0];place(add(home.p,r,side),home.psi);
-  mpUp({t:"rdy",k});
+  mpSend({t:"rdy",k});
 }
 function mpGo(k,ms){if(mp.race?.k===k&&!mp.race.at)mp.race.at=performance.now()+clamp(+ms||0,0,10000)}
 const ord=n=>n+(["th","st","nd","rd"][n%10*(n<4||n>20)]||"th");
@@ -1240,7 +1176,7 @@ $("mpname").value=store.get("name","")||"Pilot "+(10+crypto.getRandomValues(new 
 $("mpname").onchange=()=>{store.set("name",cleanName($("mpname").value));if(mp.on)mpEnterCityAgain()};
 const mpEnterCityAgain=()=>{const c=mp.city;mpDrop();mpEnterCity(c)};      // новото име се вижда след ново влизане
 $("cMp").onchange=e=>{mp.want=e.target.checked;store.set("mp",mp.want);store.set("name",myName());$("mpbox").classList.remove("inv");if(mp.want){drawMp();mpEnterCity(mpCity())}else{mpDrop();mpMsg("")}};
-$("mprace").onclick=()=>mp.call?mpJoinRace():mpUp({t:"call"});
+$("mprace").onclick=()=>mp.call?mpJoinRace():mpSend({t:"call"});
 $("mpcopy").onclick=async()=>{const b=$("mpcopy");try{await navigator.clipboard.writeText(mpLink());b.textContent="Копирано"}catch{mpMsg(mpLink())}setTimeout(()=>b.textContent="Копирай линка",1500)};
 function mpInvite(){
   const h=location.hash.slice(1).toLowerCase(),c=CITIES.findIndex((_,i)=>slug(i).toLowerCase()===h);if(!h||c<0)return;

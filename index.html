@@ -897,12 +897,12 @@ function step(dt,inp){
   wash.k=fall;const nk=Math.exp(-dt*45),ns=Math.sqrt(1-nk*nk);wash.n=wash.n.map(x=>x*nk+(Math.random()+Math.random()+Math.random()-1.5)*2*ns);
   if(inp.cut)D.w=D.w.map(w=>w*Math.exp(-dt*.8));     // без мотори дронът продължава да се върти по инерция
   else{
-    const shake=cfg.wash&&cfg.mode%3?fall*55*RAD:0,auth=.45+.55*clamp(D.motor/.35,0,1);
+    const shake=cfg.wash&&cfg.mode%3?fall*33*RAD:0,auth=.45+.55*clamp(D.motor/.35,0,1);
     rate=[rate[0]+wash.n[0]*shake,rate[1]+wash.n[1]*shake,rate[2]+wash.n[2]*shake*.3];
     D.w=D.w.map((w,i)=>{const mx=(i===2?110:420)*auth*dt;return w+clamp((rate[i]-w)*(1-Math.exp(-dt/(i===2?.04:.018))),-mx,mx)});
   }
   const wl=len(D.w);if(wl>1e-6)D.q=qnorm(qmul(D.q,qaxis(D.w.map(x=>x/wl),wl*dt)));
-  const lift=cfg.pow*G*D.motor*(D.motor-inflow(vb[2]))*(cfg.wash&&cfg.mode%3?1-.05*fall+.05*fall*wash.n[0]:1);
+  const lift=cfg.pow*G*D.motor*(D.motor-inflow(vb[2]))*(cfg.wash&&cfg.mode%3?1-.03*fall+.03*fall*wash.n[0]:1);
   const acc=add(add(drag,qrot(D.q,[0,0,1]),lift),[0,0,-G]);
   D.v=add(D.v,acc,dt*cfg.grav);D.p=add(D.p,D.v,dt);
 }

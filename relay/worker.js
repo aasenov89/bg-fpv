@@ -3,7 +3,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const VERSION = 3, MAX = 8, ROOMS = 6;
-const CITIES = new Set(["plovdiv", "sofia", "burgas", "varna", "staraZagora", "ruse", "pleven", "sliven", "dobrich", "shumen", "pernik", "haskovo", "blagoevgrad", "yambol", "montana"]);
+const CITY = /^[a-zA-Z]{3,20}$/;   // any city name, so new cities need no redeploy
 // Other websites can't use the relay from a browser. "null" is the simulator opened as a local file.
 const ORIGIN = /^(https:\/\/aasenov89\.github\.io|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?|null)$/;
 
@@ -12,7 +12,7 @@ export default {
     const [, city, room] = new URL(req.url).pathname.split("/");
     if (req.headers.get("Upgrade") !== "websocket") return new Response("BG FPV relay is running.\n");
     if (!ORIGIN.test(req.headers.get("Origin") || "")) return new Response("Forbidden", { status: 403 });
-    if (!CITIES.has(city) || !(+room >= 1 && +room <= ROOMS) || !Number.isInteger(+room)) return new Response("Not found", { status: 404 });
+    if (!CITY.test(city) || !(+room >= 1 && +room <= ROOMS) || !Number.isInteger(+room)) return new Response("Not found", { status: 404 });
     // a clean request: the room itself never sees the player's address either
     return env.ROOM.get(env.ROOM.idFromName(city + "-" + +room)).fetch("https://room/", { headers: { Upgrade: "websocket" } });
   }

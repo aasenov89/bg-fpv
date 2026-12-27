@@ -1,6 +1,6 @@
 # BG FPV
 
-FPV drone simulator over 15 Bulgarian cities, Belgrade, Athens, Bucharest and Milan, flying Google's photorealistic 3D map in the browser.
+FPV drone simulator over 15 Bulgarian cities, Belgrade, Athens, Bucharest, Milan and Rome, flying Google's photorealistic 3D map in the browser.
 
 **Play:** https://aasenov89.github.io/bg-fpv/
 

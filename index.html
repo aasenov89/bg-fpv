@@ -1412,7 +1412,14 @@ let last=0,noiseT=0;
 /* чист екран за запис (V) и скрит курсор, докато се лети; мърдане на мишката го връща за секунда */
 let clean=false,cleanT=0,mouseT=0,mouseX=0,mouseY=0;
 addEventListener("mousemove",e=>{if(e.screenX===mouseX&&e.screenY===mouseY)return;mouseX=e.screenX;mouseY=e.screenY;mouseT=performance.now();$("shield").hidden=true});
-function screenTick(now){const f=state!=="menu"&&state!=="load";document.body.classList.toggle("clean",f&&clean&&now>cleanT);$("shield").hidden=!f||touch.on||now-mouseT<1000}
+/* екранът не заспива, докато се лети: системата не брои стиковете на радиото за активност */
+let wake=null,wakeT=0;
+function wakeTick(now,on){
+  if(!on){if(wake){wake.release().catch(()=>{});wake=null}return}
+  if(wake||now<wakeT||document.hidden||!navigator.wakeLock)return;wakeT=now+5000;
+  navigator.wakeLock.request("screen").then(l=>{if(wake||state==="menu")return l.release();wake=l;l.addEventListener("release",()=>{if(wake===l){wake=null;wakeT=0}})}).catch(()=>{});
+}
+function screenTick(now){const f=state!=="menu"&&state!=="load";wakeTick(now,state!=="menu");document.body.classList.toggle("clean",f&&clean&&now>cleanT);$("shield").hidden=!f||touch.on||now-mouseT<1000}
 let fps=0,fpsN=0,fpsT=0;                               // средно за половин секунда
 function frame(now){
   requestAnimationFrame(frame);fpsN++;if(now-fpsT>500){fps=now-fpsT<2000?Math.round(fpsN*1000/(now-fpsT)):0;fpsN=0;fpsT=now}screenTick(now);

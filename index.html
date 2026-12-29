@@ -79,7 +79,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
 #rc button{border:2px solid #7f90b3;background:none;color:#fff;border-radius:6px;padding:8px 14px;min-height:42px;cursor:pointer}
 #rc button.pri,#rc button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:800}
 #rc button:disabled{opacity:.4;cursor:default}
-#rc canvas{width:100%;display:block}
+#rc #padlist button{color:#fff}#rc canvas{width:100%;display:block}
 #step{background:var(--paper);color:var(--ink);border-radius:8px;padding:16px 18px;margin:12px 0}
 #step b{font-size:21px;display:block;margin-bottom:4px}#step p{margin:0 0 12px}
 #step button{border-color:var(--ink);color:var(--ink)}
@@ -93,6 +93,26 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
 #sl{left:18px}#sr{right:18px}
 #tbtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:10}
 #tbtn button{border:0;border-radius:6px;padding:12px 16px;background:var(--paper);font-weight:800}
+#menu.wiz>.sheet:not(#wiz){display:none}
+#wiz{display:block;width:min(760px,calc(100% - 32px));margin:4vh auto}#wiz>div{padding:0}
+#wznav{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0;padding:0;background:var(--ink)}
+#wznav button{width:100%;border:0;background:none;color:#b9c4dc;padding:14px 8px;min-height:52px;cursor:pointer;font-weight:600;border-bottom:4px solid transparent}
+#wznav button:disabled{cursor:default}#wznav button[aria-current]{color:#fff;font-weight:800;border-color:var(--sun)}#wznav button.ok{color:var(--sun)}
+#wzbody{padding:26px 30px 6px}#wzbody h1{font-size:34px;outline:0}#wzbody h2{margin-top:18px}
+#wzbody ol{margin:0 0 16px;padding-left:24px}#wzbody li{margin:7px 0}#wzbody .big{display:inline-block;background:var(--pine);color:#fff;text-decoration:none;font-weight:800;border-radius:6px;padding:11px 16px;margin:4px 0}
+#wzfoot{display:flex;gap:10px;align-items:center;padding:14px 30px 24px}#wzfoot button{border:2px solid var(--ink);background:none;color:var(--ink);border-radius:6px;padding:12px 18px;min-height:48px;cursor:pointer;font-weight:600}
+#wzfoot #wzskip{border-color:transparent;text-decoration:underline;padding:12px 6px}#wzfoot #wznext{margin-left:auto;background:var(--roof);border-color:var(--roof);color:#fff;font-weight:800;font-size:19px;padding:12px 26px}
+#wzin{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 16px}
+#wzin button{border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:8px;padding:14px;text-align:left;cursor:pointer}#wzin b{display:block;font-size:20px}#wzin button[aria-pressed=true]{background:var(--ink);color:#fff}
+.kbs{display:flex;flex-wrap:wrap;gap:18px 34px;margin:10px 0 14px}.kbs p{margin:6px 0 0;font-size:15px;text-align:center}
+.kpad{display:grid;grid-template-columns:repeat(3,46px);gap:6px}kbd{display:grid;place-content:center;min-width:46px;height:46px;padding:0 8px;border:2px solid var(--ink);border-radius:6px;background:#fff;font:700 17px "Sofia Sans",system-ui,sans-serif}kbd.on{background:var(--sun)}
+.krow{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+#wiz #rcview{width:100%;display:block;background:var(--ink);border-radius:8px;padding:8px 0}
+#wiz #step{border:2px solid var(--ink)}#wiz #step button{border:2px solid var(--ink);background:none;border-radius:6px;padding:8px 14px;min-height:42px;cursor:pointer}#wiz #step button:disabled{opacity:.4}
+#wiz #step #stB{background:var(--ink);color:#fff}
+#wzview{width:100%;display:block;border-radius:8px}.wz2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+#wzsum{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:18px 0 8px}#wzsum dt{color:var(--ink)}
+@media(max-width:760px){#wzbody{padding:20px 18px 4px}#wzfoot{padding:12px 18px 20px;flex-wrap:wrap}#wzfoot button{padding:12px 12px}#wzfoot #wzskip{padding:12px 2px}#wzfoot #wznext{padding:12px 18px}#wznav button{font-size:13px;padding:12px 0;height:100%;white-space:nowrap;letter-spacing:-.02em}#wzbody h1{font-size:28px}.wz2{grid-template-columns:1fr}}
 @media(max-width:760px){.sheet{grid-template-columns:1fr;margin:16px auto}.sheet>div{padding:22px 20px}h1{font-size:40px}.stick{width:126px;height:126px}#rc main{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -109,6 +129,61 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
 
 <div id="menu" class="screen">
   <svg id="art" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="sheet" id="wiz" role="dialog" aria-label="Първа настройка" hidden><div>
+    <ol id="wznav"></ol>
+    <div id="wzbody">
+      <section>
+        <h1 tabindex="-1">Вземи безплатен ключ</h1>
+        <div id="wzkeyok" hidden><p>Ключът ти работи и картата вече е заредена. Няма какво да правиш тук.</p></div>
+        <div id="wzkey">
+          <p>3D картата идва от Google и всеки лети със свой ключ. Безплатен е, не иска банкова карта и отнема минута.</p>
+          <ol>
+            <li><a class="big" href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Отвори страницата за ключ</a><br>Влез с личен Google профил, например @gmail.com. Служебните не стават.</li>
+            <li>Натисни <b>Get a Demo Key</b> и приеми условията.</li>
+            <li>Копирай ключа, върни се тук и го постави:</li>
+          </ol>
+          <div data-lend="key"></div><div data-lend="remrow"></div>
+          <p id="wzerr" class="err" role="alert" hidden></p>
+          <p class="hint">Стига за около 100 отваряния на ден. Ключът стои в твоя браузър и отива само при Google.</p>
+        </div>
+      </section>
+      <section>
+        <h1 tabindex="-1">С какво ще летиш?</h1>
+        <div id="wzin"></div>
+        <div id="wzkb">
+          <p>Пробвай клавишите, светват, когато ги натиснеш.</p>
+          <div class="kbs">
+            <div><div class="kpad"><i></i><kbd data-c="KeyW">W</kbd><i></i><kbd data-c="KeyA">A</kbd><kbd data-c="KeyS">S</kbd><kbd data-c="KeyD">D</kbd></div><p>W / S газ, A / D завъртане</p></div>
+            <div><div class="kpad"><i></i><kbd data-c="ArrowUp">↑</kbd><i></i><kbd data-c="ArrowLeft">←</kbd><kbd data-c="ArrowDown">↓</kbd><kbd data-c="ArrowRight">→</kbd></div><p>наклон и посока</p></div>
+            <div><div class="krow"><kbd data-c="KeyR">R</kbd> връщане преди удара</div><div class="krow"><kbd data-c="KeyH">H</kbd> обратно на старта</div><div class="krow"><kbd data-c="Escape">Esc</kbd> меню</div></div>
+          </div>
+        </div>
+        <div id="wzrc">
+          <p id="wzpad" role="status"></p>
+          <div data-lend="padlist"></div><div data-lend="rcview"></div><div data-lend="step"></div>
+          <p class="hint">Ключове за Arm и режим, rates и мощност има в менюто, „Настрой радиото“.</p>
+        </div>
+        <div id="wzto"><p>На екрана ще има два стика. Левият е за газ и завъртане, десният за наклон и посока.</p></div>
+      </section>
+      <section>
+        <h1 tabindex="-1">Нагласи дрона</h1>
+        <h2>Режим на летене</h2>
+        <div data-lend="modes"></div><div data-lend="subs"></div><div data-lend="modehint"></div>
+        <canvas id="wzview" height="210" role="img" aria-label="Изглед от камерата с избраните настройки"></canvas>
+        <p class="hint" id="wzcam" style="margin-top:8px"></p>
+        <div class="wz2" id="wzcams"><div data-lend="sUp"></div><div data-lend="sFov"></div></div>
+        <div class="wz2"><div><h2>Светлина</h2><div data-lend="lights"></div></div><div><h2>Звук</h2><div data-lend="cSound"></div></div></div>
+      </section>
+      <section>
+        <h1 tabindex="-1">Избери откъде да излетиш</h1>
+        <h2>Град</h2><div data-lend="cities"></div>
+        <h2>Старт от</h2><div data-lend="spawns"></div>
+        <dl id="wzsum"></dl>
+        <p class="hint">Всичко това се сменя по всяко време от менюто (Esc).</p>
+      </section>
+    </div>
+    <div id="wzfoot"><button id="wzback">Назад</button><button id="wzskip">Пропусни</button><button id="wznext"></button></div>
+  </div></div>
   <div class="sheet">
     <div>
       <h1 id="ttl">Пловдив FPV</h1>
@@ -117,8 +192,8 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
         <p>Летиш над фотореалистичния 3D модел на Google Maps. Нужен ти е твой ключ за Maps JavaScript API.</p>
         <label for="key"><b>Google Maps ключ</b></label>
         <input id="key" type="password" autocomplete="off" spellcheck="false">
-        <label class="row"><input type="checkbox" id="remember" checked> Запомни го в този браузър</label>
-        <p class="hint">Най-бързо: <a href="https://developers.google.com/maps/documentation/javascript/demo-key" target="_blank" rel="noopener">безплатен Maps Demo Key</a>. Иска личен Google профил, без банкова карта.</p>
+        <label class="row" id="remrow"><input type="checkbox" id="remember" checked> Запомни го в този браузър</label>
+        <p class="hint">Най-бързо: <a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">безплатен Maps Demo Key</a>. Иска личен Google профил, без банкова карта.</p>
       </div>
       <h2>Град</h2>
       <select id="cities" aria-label="Град"></select>
@@ -130,6 +205,7 @@ code{background:#f0e4d2;padding:1px 5px;border-radius:4px;font-size:15px;overflo
       <p class="hint" id="modehint" style="margin-top:8px"></p>
       <div class="go" id="gor" hidden><button id="cont">Продължи</button></div>
       <div class="go"><button id="free">Свободен полет</button><button id="race">Обиколка на тепетата</button></div>
+      <div class="seg" style="margin-top:12px"><button id="wzopen">Настройка стъпка по стъпка</button></div>
       <h2>Летене с други</h2>
       <div id="mpbox">
         <div class="two"><input id="mpname" maxlength="14" autocomplete="off" aria-label="Име, което виждат другите"></div>
@@ -595,7 +671,7 @@ const keys={}; let kThr=0; const touch={on:false,l:[0,0],r:[0,0]};
 const GAMEKEYS=/^(Key[WASDRHLMCQEBJV]|Arrow|Digit[1234]|Escape|Space)/;
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||!GAMEKEYS.test(e.code))return;
-  if(state==="menu"){ if(hudEdit)return hudKey(e); if(e.code==="Escape"){if(!$("rc").hidden)rcClose();else if(M&&!failed)resume()} return; }
+  if(state==="menu"){ if(hudEdit)return hudKey(e); if(wiz>=0)return wizKey(e); if(e.code==="Escape"){if(!$("rc").hidden)rcClose();else if(M&&!failed)resume()} return; }
   e.preventDefault();e.stopPropagation(); if(!e.repeat)press(e.code); keys[e.code]=true;
 },true);
 addEventListener("keyup",e=>{keys[e.code]=false},true);
@@ -1518,7 +1594,7 @@ function frame(now){
   mpTick(now);
   const dt=Math.min(.1,(now-last)/1000);last=now;
   motorSound();
-  if(state==="menu"||state==="load"||!M){if(hudEdit)hudTick(now);else if(!$("rc").hidden)rcTick();return}
+  if(state==="menu"||state==="load"||!M){if(hudEdit)hudTick(now);else if(!$("rc").hidden||wiz===1&&cfg.inp==="rc")rcTick();if(wiz>=0)wizTick();return}
   if(seen.m.pose){fwd=probe(M,seen.m,now)||fwd}
   if(B&&cfg.belly&&seen.b.pose){const g=probe(B,seen.b,now);if(g)gnd=g;else if(gnd&&Math.hypot(D.v[0],D.v[1])<.05)gnd.t=now}
   const inp=readInput(dt);gimbal(dt);
@@ -1554,6 +1630,7 @@ function raceStep(a,dt){
 function beep(i){if(!AC||!cfg.sound)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=600+i*50;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(master);o.start();o.stop(t+.26)}
 
 /* ---------- Google Maps ---------- */
+let wiz=-1;                                            // отворена стъпка на първата настройка, -1 е затворена
 let mapsReady=null;
 const FILE=location.protocol==="file:";
 function loadGoogle(key){
@@ -1575,7 +1652,7 @@ function fail(kind){
     gl:["3D картата не тръгна. Включи хардуерното ускорение в настройките на браузъра и опитай пак."]}[kind]||["Нещо се обърка: "+kind];
   if(kind==="auth"&&FILE)lines.push("Ако ключът е верен, отвори файла през локален сървър: в папката му пусни python -m http.server 8000 и отиди на http://localhost:8000/plovdiv-fpv.html");
   for(const l of lines){const p=document.createElement("p");p.textContent=l;e.append(p)}
-  b.textContent="Опитай пак";b.onclick=()=>{store.del("key");location.reload()};e.append(b);e.hidden=false;
+  b.textContent="Опитай пак";b.onclick=()=>{if(kind==="auth"){store.del("key");store.del("wiz")}location.reload()};e.append(b);e.hidden=false;
   $("free").disabled=$("race").disabled=true;$("load").hidden=true;$("belly").hidden=true;
   state="menu";$("menu").hidden=false;$("menu").classList.remove("over");$("gor").hidden=true;$("keybox").hidden=true;
 }
@@ -1627,7 +1704,7 @@ async function start(isRace,mpk){
 }
 $("cont").onclick=()=>resume();$("free").onclick=()=>start(false);$("race").onclick=()=>start(true);
 $("key").value=store.get("key","");
-$("key").onkeydown=e=>{if(e.key==="Enter")start(false)};
+$("key").onkeydown=e=>{if(e.key==="Enter")wiz>=0?wizNext():start(false)};
 function seg(id,names,cur,pick){const el=$(id);el.textContent="";names.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",i===cur);b.onclick=()=>pick(i);el.append(b)})}
 CITIES.map((c,i)=>[c.n,i]).sort((a,b)=>a[0].localeCompare(b[0],"bg")).forEach(([n,i])=>{const g=CITIES[i].near?"Европа":"България";let o=[...$("cities").children].find(x=>x.label===g);if(!o){o=document.createElement("optgroup");o.label=g;$("cities")[g==="България"?"prepend":"append"](o)}o.append(new Option(n,i))});
 $("cities").onchange=e=>{cfg.city=+e.target.value;cfg.spawn=0;save();drawMenu()};
@@ -1696,7 +1773,7 @@ function drawPads(){
 let rcId=null,hidSeen="проверявам";
 const hidLook=()=>navigator.hid?navigator.hid.getDevices().then(l=>{hidSeen=l.length?l.map(d=>`${d.productName||"?"} ${hex4(d.vendorId)}:${hex4(d.productId)}${d.opened?" отворено, без данни":" неотворено"}`).join(", "):"няма разрешение"}).catch(()=>{hidSeen="отказано"}):(hidSeen="не се поддържа");
 const diag=()=>`Диагностика: джойстици ${[...(navigator.getGamepads?.()||[])].filter(Boolean).map(g=>`${g.id} (${g.axes.length} оси)`).join(", ")||"няма"}; направо по USB: ${hidSeen}; прозорецът ${document.hasFocus()?"е":"НЕ е"} активен.`;
-setInterval(()=>{if(!$("rc").hidden&&!rawPad())hidLook()},1000);
+setInterval(()=>{if((!$("rc").hidden||wiz===1)&&!rawPad())hidLook()},1000);
 function rcTick(){
   const g=rawPad(),id=g?g.id:"";
   drawPads();
@@ -1765,6 +1842,96 @@ $("cFps").checked=cfg.hud.it.fps.on;$("cFps").onchange=e=>{cfg.hud.it.fps.on=e.t
 $("cSticks").checked=cfg.hud.it.sticks.on;$("cSticks").onchange=e=>{cfg.hud.it.sticks.on=e.target.checked;save()};
 addEventListener("gamepadconnected",e=>{$("padname").textContent=(calOf(e.gamepad).done?"Готово за полет: ":"Свързано, калибрирай го: ")+e.gamepad.id});
 addEventListener("gamepaddisconnected",()=>{$("padname").textContent="Няма свързано радио."});
+
+/* ---------- Първа настройка: ключ, управление, дрон, старт ----------
+   Стъпките вземат назаем самите контроли от менюто и ги връщат накрая, затова няма втори набор настройки. */
+const WZ=["Ключ","Управление","Дрон","Старт"],WIN={kb:["Клавиатура","Нищо не се свързва"],rc:["Радио или геймпад","По USB, най-близо до истинското"],to:["Екранни стикове","За телефон и таблет"]};
+const wzPages=[...$("wzbody").children],coarse=matchMedia("(pointer:coarse)").matches;
+let lent=[],wzMax=0,wzSig="",wzKind=cfg.inp;
+const ROWS={sUp:1,sFov:1,cSound:1};                    // при тях се мести целият ред с надписа
+function wizOpen(i=0){
+  if(wiz<0){for(const slot of $("wiz").querySelectorAll("[data-lend]")){let el=$(slot.dataset.lend);if(ROWS[el.id])el=el.closest(".sl,label");const mark=document.createComment("");el.before(mark);slot.append(el);lent.push([mark,el])}
+    wz=learn=null;rcId=null;padSig="";cfg.inp||=coarse?"to":"kb"}
+  $("menu").classList.add("wiz");$("wiz").hidden=false;wizGo(i);
+}
+function wizClose(){
+  if(wiz<0)return;wiz=-1;wz=learn=null;rcId=null;store.set("wiz",true);save();
+  for(const [mark,el] of lent)mark.replaceWith(el);lent=[];
+  $("wiz").hidden=true;$("menu").classList.remove("wiz");drawMenu();
+}
+function wizGo(i){
+  wiz=i;wzMax=Math.max(wzMax,i,M||$("key").value.trim()?3:0);wzSig="";$("wzerr").hidden=true;
+  const nav=$("wznav");nav.textContent="";
+  WZ.forEach((n,k)=>{const li=document.createElement("li"),b=document.createElement("button");b.textContent=(k+1)+". "+n;b.disabled=k>wzMax;if(k===i)b.setAttribute("aria-current","step");else if(k<i)b.className="ok";b.onclick=()=>{if(k<=wiz||wizLeave())wizGo(k)};li.append(b);nav.append(li)});
+  wzPages.forEach((p,k)=>p.hidden=k!==i);
+  $("wzback").hidden=!i;$("wzkeyok").hidden=!M;$("wzkey").hidden=!!M;
+  if(i===1)wizInput();if(i===3)wizSum();wizTick();
+  $("menu").scrollTop=0;wzPages[i].querySelector("h1").focus({preventScroll:true});
+}
+/* проверка преди напред; ключа го проверява самият Google при първото зареждане */
+function wizLeave(){
+  if(wiz===0&&!M){
+    const k=$("key").value.trim(),bad=!k?"Постави ключа от Google, за да продължиш.":/\s/.test(k)||k.length<20?"Това не прилича на цял ключ. Копирай го пак от страницата на Google.":"";
+    $("key").value=k;$("wzerr").textContent=bad;$("wzerr").hidden=!bad;if(bad){$("key").focus();return false}
+  }
+  if(wiz===1){                                         // подходящ режим за новото управление, само когато то се смени
+    const g=cfg.inp==="rc"?rawPad():null,kind=cfg.inp+(g&&isCam(g)?"-cam":g&&!calOf(g).done&&g.mapping==="standard"?"-pad":"");
+    if(kind!==wzKind&&(g||cfg.inp!=="rc")){wzKind=kind;setMode(kind==="rc"?2:kind==="rc-cam"?3:0)}
+    wz=null;save();
+  }
+  return true;
+}
+function wizNext(){
+  if(!wizLeave())return;if(wiz<3)return wizGo(wiz+1);
+  if($("remember").checked&&!M)store.set("key",$("key").value);
+  wizClose();start(false);
+}
+function wizInput(){
+  const el=$("wzin");el.textContent="";
+  for(const k in WIN){if(k==="to"&&!coarse)continue;const b=document.createElement("button"),t=document.createElement("b");t.textContent=WIN[k][0];b.append(t,WIN[k][1]);b.setAttribute("aria-pressed",cfg.inp===k);b.onclick=()=>{cfg.inp=k;save();wizInput();$("wzin").querySelector("[aria-pressed=true]").focus()};el.append(b)}
+  for(const k of ["kb","rc","to"])$("wz"+k).hidden=cfg.inp!==k;
+  if(cfg.inp==="rc"){hidLook();wz=null;rcId=null}
+}
+function wizSum(){
+  const g=rawPad(),el=$("wzsum"),L=["Ден","Златен час","Облачно"];el.textContent="";
+  for(const [a,b] of [["Управление",cfg.inp==="rc"&&g?g.id.replace(/\s*\(.*$/,""):WIN[cfg.inp][0]+(cfg.inp==="rc"?" (още не е свързано)":"")],["Режим",MODES[cfg.mode][0]],["Камера",cfg.mode===3?"стабилизирана":`${cfg.up}° нагоре, зрително поле ${cfg.fov}°`],["Светлина",L[cfg.light]],
+    ["Излитане",cfg.inp==="kb"?"задръж W":cfg.inp==="to"||g&&!calOf(g).done&&g.mapping==="standard"?"избутай левия стик нагоре":cfg.mode%3?"газта долу, после плавно нагоре":"газта в средата, после нагоре"]]){
+    const t=document.createElement("dt"),d=document.createElement("dd");t.textContent=a;d.textContent=b;el.append(t,d)}
+}
+function wizTick(){
+  let n=["Напред","Напред","Напред","Полети"][wiz];
+  if(wiz===1&&cfg.inp==="rc"){
+    const g=rawPad(),done=g&&calOf(g).done,std=g?.mapping==="standard";
+    if(!g)n="Напред без радио";else if(!done&&!std)n="Напред без калибриране";
+    const t=!g?"Свържи го по USB и мръдни стик.":done?`Свързано: ${g.id.replace(/\s*\(.*$/,"")}. Мръдни стиковете и виж дали се движат правилно.`:std?"Геймпадът работи и без калибриране: ляв стик за газ и завъртане, десен за наклон. A връща преди удара, Y сменя режима, Start отваря менюто.":"Радиото е свързано. Калибрирай стиковете, преди да летиш.";
+    if($("wzpad").textContent!==t)$("wzpad").textContent=t;
+  }
+  if($("wznext").textContent!==n)$("wznext").textContent=n;
+  if(wiz===2)wizView();
+}
+/* какво вижда камерата на място: прости сгради, проектирани с избрания ъгъл, зрително поле и светлина */
+const WSKY=[["#6fa5dc","#dbeaf6","#7f9a6b","#e9dfcf","#b7664e"],["#b58ca6","#ffc79a","#8d7d56","#f0cfa6","#b0573c"],["#9ba5ae","#cdd3d7","#7c877a","#cfccc6","#8f6e65"]];
+function wizView(){
+  const cv=$("wzview"),dj=cfg.mode===3,sig=[cfg.up,cfg.fov,cfg.light,cfg.mode,cv.clientWidth].join();if(sig===wzSig)return;wzSig=sig;
+  $("wzcams").hidden=dj;$("wzcam").textContent=dj?"В режим DJI камерата е стабилизирана и ъгълът се сменя в полет с Q / E или колелцето.":"Така гледа камерата, докато дронът виси. Наклониш ли се напред, хоризонтът се качва. 10–20° е за спокойно летене, 25–40° за бързо.";
+  const [c,w,h]=fit(cv),P=WSKY[cfg.light]||WSKY[0],a=(dj?0:cfg.up)*RAD,F=h/2/Math.tan(fovNow()/2*RAD),hz=h/2+Math.tan(a)*F;
+  const at=(x,y,z)=>{const f=y*Math.cos(a)+z*Math.sin(a);return [w/2+x/f*F,h/2-(z*Math.cos(a)-y*Math.sin(a))/f*F]};
+  const s=c.createLinearGradient(0,hz-h,0,hz);s.addColorStop(0,P[0]);s.addColorStop(1,P[1]);c.fillStyle=s;c.fillRect(0,0,w,h);c.fillStyle=P[2];c.fillRect(0,hz,w,h);
+  let q=11;const rnd=()=>(q=q*16807%2147483647)/2147483647;
+  for(let y=620;y>45;y*=.86)for(let x=-y*2.6;x<y*2.6;x+=34+rnd()*16){
+    const bw=20+rnd()*12,t=-32+rnd()*20+(rnd()<.06?26:0);if(Math.abs(x+bw/2)<16)continue;
+    const A=at(x,y,t),B=at(x+bw,y,t),C=at(x+bw,y,-45),E=at(x+3,y+14,t+5),K=at(x+bw-3,y+14,t+5);
+    c.fillStyle=P[3];c.fillRect(A[0],A[1],B[0]-A[0],C[1]-A[1]);c.fillStyle=P[4];c.beginPath();c.moveTo(...A);c.lineTo(...E);c.lineTo(...K);c.lineTo(...B);c.fill();
+  }
+  c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(w/2-14,h/2);c.lineTo(w/2-5,h/2);c.moveTo(w/2+5,h/2);c.lineTo(w/2+14,h/2);c.moveTo(w/2,h/2-10);c.lineTo(w/2,h/2-4);c.moveTo(w/2,h/2+4);c.lineTo(w/2,h/2+10);c.stroke();
+}
+function wizKey(e){
+  if(e.code==="Escape"&&wiz!==1){if(M&&!failed)wizClose();return}
+  const k=wiz===1&&cfg.inp==="kb"&&document.querySelector(`kbd[data-c="${e.code}"]`);if(k){k.classList.add("on");e.preventDefault()}
+}
+addEventListener("keyup",e=>document.querySelector(`kbd[data-c="${e.code}"]`)?.classList.remove("on"));
+$("wznext").onclick=wizNext;$("wzback").onclick=()=>wizGo(wiz-1);$("wzskip").onclick=wizClose;$("wzopen").onclick=()=>wizOpen(M||$("key").value?1:0);
+if(!store.get("wiz",false)&&!$("key").value)wizOpen();
 
 /* рисунката зад менюто: тепетата или Витоша и куполите */
 function drawArt(c){
